@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "The operator window may open file dialogs; output windows may only listen and be dragged.",
+  "windows": ["main"],
+  "permissions": ["core:event:default", "dialog:allow-open", "dialog:allow-save"]
+}

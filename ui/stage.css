@@ -1,0 +1,4 @@
+.stage { position: relative; overflow: hidden; }
+.stage-canvas { position: absolute; transform-origin: 0 0; transition: opacity .2s linear; }
+.stage-layer { position: absolute; flex-direction: column; clip-path: inset(-.2em); paint-order: stroke fill; -webkit-text-stroke-linejoin: round; stroke-linejoin: round; }
+.stage-layer > div { white-space: pre-wrap; overflow-wrap: break-word; flex: none; }

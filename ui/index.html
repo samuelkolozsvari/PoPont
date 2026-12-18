@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>PoPont</title>
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="style.css">
+<body data-mode="lyrics">
+<header id="top">
+  <span class="mark" aria-hidden="true"></span>
+  <nav id="modes" aria-label="Workspace">
+    <button data-mode="lyrics">Lyrics</button><button data-mode="scripture">Scripture</button><button data-mode="outputs">Outputs</button>
+  </nav>
+  <button id="onair" title="Go to what is on air"><i></i><span></span></button>
+  <div id="chips"></div>
+  <button id="api" class="quiet"></button>
+  <span id="gear"></span>
+</header>
+<div id="problems" role="alert"></div>
+<main>
+  <section id="schedule" class="pane" aria-label="Schedule">
+    <header><h1>Schedule</h1><span id="schedule-tools"></span></header>
+    <div class="list" id="schedule-list"></div>
+  </section>
+  <section id="library" class="pane" aria-label="Song library">
+    <header><label class="search"><input id="song-search" type="search" placeholder="Search" aria-label="Search title or lyrics" autocomplete="off" spellcheck="false"></label><span id="library-tools"></span></header>
+    <div class="list" id="song-list"></div>
+  </section>
+  <section id="slides" class="pane" aria-label="Slides">
+    <header><h1 id="song-title"></h1><span id="slide-tools"></span></header>
+    <div class="list cue" id="slide-list"></div>
+  </section>
+  <section id="scripture" class="pane" aria-label="Scripture">
+    <header>
+      <label class="search"><input id="bible-search" type="search" placeholder="John 3:16" autocomplete="off" spellcheck="false"><div id="suggest"></div></label>
+      <label class="check"><input type="checkbox" id="deep"> In text</label>
+      <select id="search-bible" aria-label="Translation used for search"></select>
+    </header>
+    <div id="chapter-bar"></div>
+    <div class="list cue" id="verse-list"></div>
+  </section>
+  <section id="desk" class="pane" aria-label="On air">
+    <div id="monitors"></div>
+    <div id="transport"></div>
+    <div id="upnext"></div>
+    <div id="stages"></div>
+  </section>
+  <section id="workspace" aria-label="Outputs"></section>
+</main>
+<div id="toasts"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

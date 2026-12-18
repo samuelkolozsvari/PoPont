@@ -1,0 +1,6 @@
+{
+  "identifier": "output",
+  "description": "Output windows listen for the picture and can be dragged.",
+  "windows": ["out-*"],
+  "permissions": ["core:event:default", "core:window:allow-start-dragging"]
+}
