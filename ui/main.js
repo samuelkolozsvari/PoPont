@@ -416,6 +416,33 @@ $('#song-search').addEventListener('keydown', e => {
   if (e.key === 'Tab' || e.key === 'ArrowDown') { e.preventDefault(); $('#song-list .row')?.focus(); }
 });
 
+// ---------------------------------------------------------------- resizable panels
+
+/** Drag the edge of the schedule, the song list or the on-air desk; the size is kept. Double-click resets it. */
+function grip(pane, side, name, min, max) {
+  const main = document.querySelector('main'), key = `width-${name}`, set = px => main.style.setProperty(`--w-${name}`, `${px}px`);
+  const saved = Number(localStorage.getItem(key));
+  if (saved) set(saved);
+  const g = h('div', { class: `grip ${side}`, title: 'Drag to resize, double-click to reset' });
+  g.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('drag');
+    const x0 = e.clientX, w0 = pane.getBoundingClientRect().width, limit = max();
+    const move = ev => { const w = Math.round(Math.min(limit, Math.max(min, w0 + (side === 'right' ? ev.clientX - x0 : x0 - ev.clientX)))); set(w); localStorage.setItem(key, w); };
+    const end = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', end); g.removeEventListener('pointercancel', end); };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('pointerup', end);
+    g.addEventListener('pointercancel', end);
+  });
+  g.addEventListener('dblclick', () => { main.style.removeProperty(`--w-${name}`); localStorage.removeItem(key); });
+  pane.append(g);
+}
+const room = () => document.querySelector('main').clientWidth;
+grip($('#schedule'), 'right', 'sched', 180, () => room() / 3);
+grip($('#library'), 'right', 'lib', 180, () => room() / 3);
+grip($('#desk'), 'left', 'desk', 292, () => room() * 0.6);
+
 // ---------------------------------------------------------------- keyboard
 
 function toSearch() {

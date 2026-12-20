@@ -124,11 +124,16 @@ kbd { font: inherit; font-size: var(--t-caption); color: var(--text); background
 #problems svg { display: inline; vertical-align: -3px; margin-right: 6px; }
 
 /* ---------------------------------------------------------------- panels */
-main { flex: 1; min-height: 0; display: grid; gap: var(--gap); padding: 0 var(--gap) var(--gap); }
-body[data-mode=lyrics] main { grid-template-columns: minmax(216px, 248px) minmax(216px, 300px) minmax(300px, 1fr) minmax(292px, 400px); }
-body[data-mode=scripture] main { grid-template-columns: minmax(216px, 248px) minmax(420px, 1fr) minmax(292px, 400px); }
+main { --w-sched: 248px; --w-lib: 300px; --w-desk: 400px; flex: 1; min-height: 0; display: grid; gap: var(--gap); padding: 0 var(--gap) var(--gap); }
+body[data-mode=lyrics] main { grid-template-columns: minmax(216px, var(--w-sched)) minmax(216px, var(--w-lib)) minmax(300px, 1fr) minmax(292px, var(--w-desk)); }
+body[data-mode=scripture] main { grid-template-columns: minmax(216px, var(--w-sched)) minmax(420px, 1fr) minmax(292px, var(--w-desk)); }
 body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :is(#library, #slides, #workspace), body[data-mode=outputs] .pane { display: none; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border-radius: var(--r-surface); overflow: hidden; }
+.pane { position: relative; }
+/* Drag handles on the edge between two panels. */
+.grip { position: absolute; top: 0; bottom: 0; width: 10px; z-index: 2; cursor: col-resize; touch-action: none; }
+.grip.right { right: 0; } .grip.left { left: 0; }
+.grip:hover, .grip.drag { background: color-mix(in srgb, var(--live) 35%, transparent); }
 .pane > header { display: flex; align-items: center; gap: var(--s1); min-height: 52px; padding: 10px var(--s3); flex: none; }
 .pane > header h1 { font-size: var(--t-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane > header > span:last-child { margin-left: auto; display: flex; gap: 2px; }
@@ -198,7 +203,7 @@ body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :i
 .monitor.on .stage { box-shadow: 0 0 0 2px var(--live); }
 .fit { color: var(--warn); font-size: var(--t-caption); padding-top: var(--s1); }
 .fit:empty { padding: 0; }
-#monitors { display: grid; gap: var(--s2); flex: none; padding: 0 2px; --tall: 21vh; }
+#monitors { display: grid; gap: var(--s2); flex: none; padding: 0 2px; --tall: max(21vh, calc((100vh - 340px) / 2)); }
 #transport { flex: none; display: grid; grid-template-columns: 64px 1fr; gap: var(--s2); }
 #transport button { height: 52px; border-radius: var(--r-surface); font-weight: 600; }
 #transport .wide { grid-column: 1 / -1; height: 40px; }
