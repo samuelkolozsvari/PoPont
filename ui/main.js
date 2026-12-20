@@ -221,8 +221,7 @@ const same = (a, b) => a && b && a.every((x, i) => x === b[i]);
 function drawVerses() {
   const v = S.view, deep = $('#deep').checked;
   $('#chapter-bar').replaceChildren(...(v?.nav ? [
-    iconButton('left', keys('Previous chapter (⌘←)'), () => turn(false)), h('b', {}, v.label), iconButton('right', keys('Next chapter (⌘→)'), () => turn(true)),
-    v.hit !== null && h('span', {}, h('kbd', {}, 'Enter'), ` shows ${v.rows[v.hit].ref}`)].filter(Boolean)
+    iconButton('left', keys('Previous chapter (⌘←)'), () => turn(false)), h('b', {}, v.label), iconButton('right', keys('Next chapter (⌘→)'), () => turn(true))]
     : v ? [h('span', {}, v.rows.length === 100 ? 'First 100 verses' : `${v.rows.length} verse${v.rows.length === 1 ? '' : 's'}`)] : []));
   const list = $('#verse-list');
   delete list.dataset.at;
