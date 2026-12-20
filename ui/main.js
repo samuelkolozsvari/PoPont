@@ -336,7 +336,8 @@ const T = {
   next: h('button', { class: 'primary', onclick: run('next') }, 'Next', icon('right')),
   clear: h('button', { class: 'wide', onclick: () => attempt(() => call('clear', {})) }),
 };
-$('#transport').append(T.prev, T.next, T.clear);
+$('#transport').append(T.prev, T.next);
+$('#topbar').append(T.clear);
 
 const isOpen = o => o.config.target.kind !== 'off' && !o.closed;
 const bad = n => S.status?.problems.some(p => p.startsWith(n + ':'));
