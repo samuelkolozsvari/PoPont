@@ -440,7 +440,7 @@ function grip(pane, side, name, min, max) {
 }
 const room = () => document.querySelector('main').clientWidth;
 grip($('#schedule'), 'right', 'sched', 180, () => room() / 3);
-grip($('#library'), 'right', 'lib', 180, () => room() / 3);
+grip($('#library'), 'right', 'sched', 180, () => room() / 3);
 grip($('#desk'), 'left', 'desk', 292, () => room() * 0.6);
 
 // ---------------------------------------------------------------- keyboard
