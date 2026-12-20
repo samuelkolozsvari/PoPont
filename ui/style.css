@@ -207,7 +207,7 @@ body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :i
 .fit:empty { padding: 0; }
 #monitors { display: grid; gap: var(--s2); flex: none; padding: 0 2px; --n: 1; --tall: max(14vh, calc((100vh - 340px) / var(--n))); }
 .add-preview { justify-self: center; }
-#transport { flex: none; display: grid; grid-template-columns: 48px 1fr; gap: var(--s2); }
+#transport { flex: none; display: grid; grid-template-columns: 72px 1fr; gap: var(--s2); }
 #transport button { height: 40px; border-radius: var(--r-surface); font-weight: 600; }
 #topbar { flex: none; display: grid; }
 #topbar button { height: 40px; border-radius: var(--r-surface); font-weight: 600; }
