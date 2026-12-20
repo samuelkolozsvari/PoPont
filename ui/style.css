@@ -109,10 +109,9 @@ kbd { font: inherit; font-size: var(--t-caption); color: var(--text); background
 #modes button:hover:not(:disabled) { color: var(--text); background: var(--hover); }
 #modes button[aria-current] { color: var(--text); background: var(--hover); font-weight: 600; }
 #onair { margin: 0 auto; max-width: 38vw; min-width: 0; border-radius: 16px; background: none; color: var(--dim); padding: 0 var(--s4); gap: var(--s2); }
-#onair i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; }
+#onair i { display: none; }
 #onair span { overflow: hidden; text-overflow: ellipsis; }
 #onair.on { color: var(--text); font-weight: 600; background: var(--live-tint); border-color: color-mix(in srgb, var(--live) 55%, transparent); }
-#onair.on i { background: var(--live); border-color: var(--live); }
 #chips { display: flex; gap: var(--s3); color: var(--dim); font-size: var(--t-small); min-width: 0; overflow: hidden; }
 .chip { display: flex; align-items: center; gap: 6px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
@@ -204,7 +203,6 @@ body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :i
 .monitor.on > header b { color: var(--live); }
 .monitor.on > header b::before { background: var(--live); border-color: var(--live); }
 .monitor .stage { width: 100%; max-width: calc(var(--tall) * var(--ratio)); margin: 0 auto; border-radius: 10px; overflow: hidden; transition: box-shadow var(--slow); }
-.monitor.on .stage { box-shadow: 0 0 0 2px var(--live); }
 .fit { color: var(--warn); font-size: var(--t-caption); padding-top: var(--s1); }
 .fit:empty { padding: 0; }
 #monitors { display: grid; gap: var(--s2); flex: none; padding: 0 2px; --tall: max(21vh, calc((100vh - 340px) / 2)); }
