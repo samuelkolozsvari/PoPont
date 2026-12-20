@@ -1,6 +1,7 @@
 [package]
 name = "popont"
 version = "0.2.1"
+license = "MIT"
 edition = "2024"
 
 [dependencies]
