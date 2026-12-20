@@ -151,6 +151,11 @@ fn watch(handle: AppHandle) {
         };
         if changed || first {
             sync_windows(&handle);
+            // Windows draws the menu bar from the window theme, so follow the app's light/dark setting.
+            #[cfg(target_os = "windows")]
+            if let Some(w) = handle.get_webview_window("main") {
+                let _ = w.set_theme(Some(if settings.light { tauri::Theme::Light } else { tauri::Theme::Dark }));
+            }
             let snapshot = lock(&shared.app).snapshot();
             let _ = handle.emit("live", snapshot);
             first = false;
