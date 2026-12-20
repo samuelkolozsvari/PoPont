@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 (December 2026)
+
+Changed:
+- The Windows app icon is a rounded square instead of a circle.
+
 ## 0.2.3 (December 2026)
 
 New:
