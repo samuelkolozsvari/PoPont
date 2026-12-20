@@ -255,7 +255,10 @@ function render() {
   out = o.id;
   const root = $('#workspace'), scroll = [...root.children].map(c => c.scrollTop);
   editing(S.mode === 'outputs');
+  // A redraw while typing a number must not take the cursor away.
+  const field = document.activeElement, key = root.contains(field) ? field.dataset?.key : null;
   root.replaceChildren(left(o), middle(), right(o));
+  if (key) $(`#workspace [data-key=${key}]`)?.focus();
   [...root.children].forEach((c, i) => { c.scrollTop = scroll[i] ?? 0; });
   draw();
 }
