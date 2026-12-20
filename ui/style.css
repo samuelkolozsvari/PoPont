@@ -133,7 +133,6 @@ body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :i
 /* Drag handles on the edge between two panels. */
 .grip { position: absolute; top: 0; bottom: 0; width: 10px; z-index: 2; cursor: col-resize; touch-action: none; }
 .grip.right { right: 0; } .grip.left { left: 0; }
-.grip:hover, .grip.drag { background: color-mix(in srgb, var(--live) 35%, transparent); }
 .pane > header { display: flex; align-items: center; gap: var(--s1); min-height: 52px; padding: 10px var(--s3); flex: none; }
 .pane > header h1 { font-size: var(--t-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane > header > span:last-child { margin-left: auto; display: flex; gap: 2px; }

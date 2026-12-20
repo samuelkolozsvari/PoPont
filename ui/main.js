@@ -423,7 +423,7 @@ function grip(pane, side, name, min, max) {
   const main = document.querySelector('main'), key = `width-${name}`, set = px => main.style.setProperty(`--w-${name}`, `${px}px`);
   const saved = Number(localStorage.getItem(key));
   if (saved) set(saved);
-  const g = h('div', { class: `grip ${side}`, title: 'Drag to resize, double-click to reset' });
+  const g = h('div', { class: `grip ${side}` });
   g.addEventListener('pointerdown', e => {
     e.preventDefault();
     g.setPointerCapture(e.pointerId);
