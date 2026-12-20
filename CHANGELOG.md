@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3 (December 2026)
+
+New:
+- The schedule, song list and on-air panels can be resized by dragging their edge (double-click resets). The previews on the desk grow with the panel.
+
+Fixed:
+- Typing a number in the output editor no longer drops the cursor after the first digit.
+
+Changed:
+- The Black / Key blue / Key green background buttons are gone; use the color picker.
+
 ## 0.2.2 (December 2026)
 
 Fixed:
