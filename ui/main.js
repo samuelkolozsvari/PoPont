@@ -307,15 +307,29 @@ $('#search-bible').addEventListener('change', async e => {
 
 // ---------------------------------------------------------------- desk
 
-/** Two screens to watch; each shows any output, Stage Displays included, and remembers the choice. */
-const monitors = [0, 1].map(n => {
+/** Up to three previews to watch, one at first; each shows any output, Stage Displays included, and remembers the choice. */
+let shown = Math.min(3, Math.max(1, Number(localStorage.getItem('monitors')) || 1));
+const monitors = [0, 1, 2].map(n => {
   const key = `monitor${n}`, m = { id: Number(localStorage.getItem(key)), label: h('b'), host: h('div'), fit: h('div', { class: 'fit' }) };
   m.pick = h('select', { 'aria-label': `Output shown on screen ${n + 1}`, onchange: e => { m.id = Number(e.target.value); localStorage.setItem(key, m.id); drawDesk(); } });
-  m.el = h('div', { class: 'monitor' }, h('header', {}, m.label, m.pick), m.host, m.fit);
+  m.remove = iconButton('x', 'Remove this preview', () => setShown(shown - 1));
+  m.el = h('div', { class: 'monitor' }, h('header', {}, m.label, m.pick, m.remove), m.host, m.fit);
   m.stage = new Stage(m.host);
   $('#monitors').append(m.el);
   return m;
 });
+const addPreview = iconButton('plus', 'Add a preview', () => setShown(shown + 1));
+addPreview.classList.add('add-preview');
+$('#monitors').append(addPreview);
+function setShown(n) {
+  shown = n;
+  localStorage.setItem('monitors', n);
+  monitors.forEach((m, i) => { m.el.hidden = i >= shown; m.remove.hidden = !(i > 0 && i === shown - 1); });
+  addPreview.hidden = shown >= 3;
+  $('#monitors').style.setProperty('--n', shown);
+  if (S.live.rev) drawDesk();
+}
+setShown(shown);
 const run = cmd => () => attempt(() => call(cmd));
 const T = {
   prev: h('button', { title: 'Previous', 'aria-label': 'Previous', onclick: run('prev') }, icon('left')),
@@ -333,8 +347,9 @@ function drawDesk() {
   const on = !!L.onAir && !L.cleared;
   // Until one is chosen: the first screen shows the audience, the second the stage.
   const audience = normal.find(o => o.config.target.kind !== 'off') ?? normal[0];
-  const fallback = [audience, displays[0] ?? normal.find(o => o !== audience) ?? audience];
-  monitors.forEach((m, n) => {
+  const second = displays[0] ?? normal.find(o => o !== audience) ?? audience;
+  const fallback = [audience, second, normal.find(o => o !== audience && o !== second) ?? displays[1] ?? audience];
+  monitors.slice(0, shown).forEach((m, n) => {
     const out = L.outputs.find(o => o.id === m.id) ?? fallback[n];
     m.el.classList.toggle('on', !!L.onAir && !out.cleared);
     m.label.textContent = out.cleared ? 'Cleared' : 'On air';
