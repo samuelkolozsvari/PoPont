@@ -1,12 +1,12 @@
 import { call } from './bridge.js';
-import { h, openDialog, attempt, ask, toast, iconButton } from './dom.js';
+import { h, openDialog, attempt, ask, toast, iconButton, keys } from './dom.js';
 import { S, saveSettings, importFile, exportFile, act, loadLists } from './main.js';
 
-const KEYS = [
+const KEYS = (k => k.map(([a, b]) => [keys(a), b]))([
   ['Space / ↓ / →', 'Next slide or verse'], ['↑ / ←', 'Previous'], ['1 – 9', 'Slide by number'],
   ['Esc', 'Clear the outputs, or show again'], ['F5 / Shift F5', 'Next / previous song in the schedule'], ['⌘↩ or ⌘F', 'Search'], ['⌘← / ⌘→', 'Previous / next chapter'], ['⌘T', 'Scripture: search in text'],
   ['⌘1 ⌘2 ⌘3', 'Lyrics, Scripture, Outputs'], ['⌘N', 'New song'], ['⌘E', 'Edit the open song'], ['Delete', 'Remove the selected song from the schedule'],
-];
+]);
 const PAGES = {
   general: ['General', () => [
     line('Appearance', seg([['Dark', false], ['Light', true]], S.lists.settings.light, light => saveSettings({ light }))),

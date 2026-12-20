@@ -1,6 +1,6 @@
 // The Outputs page: which screens exist, and where every text sits on them.
 import { call, getFonts } from './bridge.js';
-import { $, h, iconButton, icon, attempt, ask } from './dom.js';
+import { $, h, iconButton, icon, attempt, ask, keys } from './dom.js';
 import { Stage, LAYERS } from './stage.js';
 import { S } from './main.js';
 
@@ -166,7 +166,7 @@ function colour(value, set, label) {
 
 let stage, boxes, paper, fit;
 function middle() {
-  const host = h('div'), back = h('button', { onclick: undo, title: 'Undo (⌘Z)' }, icon('undo'), 'Undo');
+  const host = h('div'), back = h('button', { onclick: undo, title: keys('Undo (⌘Z)') }, icon('undo'), 'Undo');
   paper = h('div', { class: 'paper' });
   boxes = h('div', { class: 'boxes' });
   fit = h('div', { class: 'fit' });

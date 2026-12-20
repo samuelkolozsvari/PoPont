@@ -205,13 +205,6 @@ body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :i
 #transport .cleared { background: var(--live-tint); border-color: var(--live); color: var(--text); }
 #upnext { flex: 1; min-height: 0; overflow: hidden; padding: var(--s2) var(--s1) 0; color: var(--dim); white-space: pre-line; line-height: 21px; }
 #upnext b { display: block; font-size: var(--t-caption); margin-bottom: var(--s1); }
-#stages { flex: 0 1 auto; min-height: 0; max-height: 30vh; overflow-y: auto; padding: 0 var(--s1); }
-#stages:empty { display: none; }
-#stages > b { display: block; font-size: var(--t-caption); color: var(--dim); padding: var(--s1) 0; }
-#stages .row { padding: var(--s1) 0; border: 0; }
-#stages .row:hover { background: none; }
-#stages .row small { display: inline; margin-right: var(--s1); }
-#stages button { height: 28px; min-width: 58px; font-size: var(--t-small); }
 
 /* ---------------------------------------------------------------- outputs workspace */
 body:not([data-mode=outputs]) #workspace { display: none; }

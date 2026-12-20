@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.2 (December 2026)
+
+Fixed:
+- Windows: the menu bar follows the app's light/dark setting.
+- Windows: shortcuts work with Ctrl (New song, Settings, Open/Save schedule, Import, Lyrics/Scripture/Outputs, Quit), and hints say Ctrl instead of ⌘.
+- Round, sharp app icon.
+
+Changed:
+- The Stage Displays list under the desk is gone. Stage Displays are opened from the Outputs screen.
+
 ## 0.2.1 (December 2026)
 
 Changed:

@@ -1,5 +1,5 @@
 import { call, listen, getStatus, quit, pickFile, saveFile } from './bridge.js';
-import { $, h, icon, iconButton, toast, attempt, ask } from './dom.js';
+import { $, h, icon, iconButton, toast, attempt, ask, MAC, keys } from './dom.js';
 import { Stage } from './stage.js';
 import { editSong } from './song.js';
 import { openSettings } from './settings.js';
@@ -193,7 +193,7 @@ function drawSlides() {
   if (key !== drawnSong) {
     drawnSong = key;
     $('#song-title').textContent = song.title || 'Slides';
-    $('#slide-tools').replaceChildren(...(song.title ? [iconButton('pencil', 'Edit song (⌘E)', () => editSong(S.live.song.title))] : []));
+    $('#slide-tools').replaceChildren(...(song.title ? [iconButton('pencil', keys('Edit song (⌘E)'), () => editSong(S.live.song.title))] : []));
     list.replaceChildren(...(song.slides.length ? song.slides.map((s, i) => h('div', { class: 'row', onclick: () => attempt(() => call('pick', { i })) },
       h('span', { class: 'num' }, i + 1), h('span', { class: 'tag', 'data-t': /^[vcbp]\d/.test(s.tag) && s.tag[0] }, s.label), h('span', { class: 'words' }, s.text)))
       : [h('div', { class: 'empty' }, h('b', {}, 'No song open'), 'Pick a song, then click a slide to show it.')]));
@@ -221,7 +221,7 @@ const same = (a, b) => a && b && a.every((x, i) => x === b[i]);
 function drawVerses() {
   const v = S.view, deep = $('#deep').checked;
   $('#chapter-bar').replaceChildren(...(v?.nav ? [
-    iconButton('left', 'Previous chapter (⌘←)', () => turn(false)), h('b', {}, v.label), iconButton('right', 'Next chapter (⌘→)', () => turn(true)),
+    iconButton('left', keys('Previous chapter (⌘←)'), () => turn(false)), h('b', {}, v.label), iconButton('right', keys('Next chapter (⌘→)'), () => turn(true)),
     v.hit !== null && h('span', {}, h('kbd', {}, 'Enter'), ` shows ${v.rows[v.hit].ref}`)].filter(Boolean)
     : v ? [h('span', {}, v.rows.length === 100 ? 'First 100 verses' : `${v.rows.length} verse${v.rows.length === 1 ? '' : 's'}`)] : []));
   const list = $('#verse-list');
@@ -327,15 +327,6 @@ $('#transport').append(T.prev, T.next, T.clear);
 
 const isOpen = o => o.config.target.kind !== 'off' && !o.closed;
 const bad = n => S.status?.problems.some(p => p.startsWith(n + ':'));
-function stageRow(o) {
-  const open = isOpen(o), name = o.config.name;
-  const state = open && bad(name) ? 'Not connected' : '';
-  const dot = 'dot ring' + (!open ? ' off' : bad(name) ? ' warn' : '');
-  return h('div', { class: 'row' },
-    h('i', { class: dot }), h('span', { class: 'name' }, name), h('small', {}, state),
-    h('button', { 'aria-label': `${open ? 'Close' : 'Open'} ${name}`, onclick: () => attempt(() => call('stage_open', { id: o.id, open: !open })) }, open ? 'Close' : 'Open'));
-}
-
 function drawDesk() {
   const L = S.live;
   if (!L.rev) return;
@@ -358,7 +349,6 @@ function drawDesk() {
   T.clear.textContent = L.cleared ? 'Show again' : 'Clear';
   T.clear.classList.toggle('cleared', L.cleared);
   T.clear.setAttribute('aria-pressed', L.cleared);
-  $('#stages').replaceChildren(...(displays.length ? [h('b', {}, 'Stage Displays'), ...displays.map(stageRow)] : []));
   const next = L.onAirSong && L.song.live !== null ? L.song.slides[L.song.live + 1] : null;
   $('#upnext').replaceChildren(...(next ? [h('b', {}, 'Next'), next.text] : []));
   $('#onair').classList.toggle('on', on);
@@ -408,10 +398,16 @@ const ACTIONS = {
     if (await ask('Quit PoPont?', n ? `${n === 1 ? 'The output' : `All ${n} outputs`} will go dark.` : 'No output is open.', [['Quit PoPont', true, 'danger']])) quit();
   },
 };
-export const act = name => ACTIONS[name]?.();
+// A menu accelerator and the page's own key handler may both fire: run an action once.
+const lately = {};
+export const act = name => {
+  if (Date.now() - (lately[name] ?? 0) < 300) return;
+  lately[name] = Date.now();
+  return ACTIONS[name]?.();
+};
 $('#schedule-tools').append(h('button', { class: 'quiet', onclick: () => act('load_schedule') }, 'Open'), h('button', { class: 'quiet', onclick: () => act('save_schedule') }, 'Save'));
 $('#library-tools').append(iconButton('plus', 'New song', () => editSong('')));
-$('#gear').append(iconButton('sliders', 'Settings (⌘,)', () => act('settings')));
+$('#gear').append(iconButton('sliders', keys('Settings (⌘,)'), () => act('settings')));
 $('#api').addEventListener('click', () => openSettings('deck'));
 $('#song-search').addEventListener('input', () => attempt(searchSongs));
 $('#song-search').addEventListener('keydown', e => {
@@ -444,6 +440,9 @@ addEventListener('keydown', e => {
   const typing = e.target.closest('input:not([type=checkbox]), textarea, select'), cmd = e.metaKey || e.ctrlKey;
   const go = fn => { e.preventDefault(); fn(); };
   if (cmd) {
+    // Windows and Linux: the page handles the menu's shortcuts itself, as the menu's accelerators may not reach it.
+    const menu = MAC ? null : (e.shiftKey && e.key.toLowerCase() === 's' ? 'save_schedule' : e.shiftKey ? null : { ',': 'settings', n: 'new_song', o: 'load_schedule', i: 'data', q: 'quit', 1: 'lyrics', 2: 'scripture', 3: 'outputs' }[e.key.toLowerCase()]);
+    if (menu) return go(() => act(menu));
     if (e.key === 'f') return go(toSearch);
     if (S.mode === 'scripture' && e.key === 't') return go(toggleDeep);
     if (e.key === 'e' && S.live.song.title) return go(() => editSong(S.live.song.title));

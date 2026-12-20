@@ -68,3 +68,7 @@ export function ask(title, body, buttons) {
     d.addEventListener('close', () => done(answer));
   });
 }
+
+/** Shortcut hints say ⌘ on a Mac and Ctrl+ elsewhere. */
+export const MAC = /Mac/.test(navigator.platform);
+export const keys = text => MAC ? text : text.replace(/⌘/g, 'Ctrl+');
