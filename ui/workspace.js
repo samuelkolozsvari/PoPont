@@ -151,8 +151,7 @@ function right(o) {
       h('div', { class: 'pair' }, num('Left', 'x', -10000, 10000), num('Top', 'y', -10000, 10000), num('Width', 'w', 10, 10000), num('Height', 'h', 10, 10000)),
       h('div', { class: 'pair' }, h('button', { onclick: () => change(() => { l.x = Math.round((o.w - l.w) / 2); }, true) }, 'Center ↔'), h('button', { onclick: () => change(() => { l.y = Math.round((o.h - l.h) / 2); }, true) }, 'Center ↕'))),
     h('h2', {}, 'Background'),
-    h('div', { class: 'stack' }, h('div', { class: 'colour' }, colour(o.bg, v => { o.bg = v; }, 'Background color')),
-      h('div', { class: 'pair' }, [['Black', '#000000'], ['Key blue', '#0047bb'], ['Key green', '#00b140']].map(([t, c]) => h('button', { onclick: () => change(() => { o.bg = c; }, true) }, t)))),
+    h('div', { class: 'stack' }, h('div', { class: 'colour' }, colour(o.bg, v => { o.bg = v; }, 'Background color'))),
     section('Canvas size', h('div', { class: 'stack' }, o.target.kind === 'monitor' ? h('span', {}, `${o.w} × ${o.h}, the monitor's own size`) : h('div', { class: 'pair' }, ['w', 'h'].map((k, i) => h('label', {}, ['Width', 'Height'][i], h('input', { type: 'number', min: 100, max: 10000, value: o[k], onchange: e => { if (e.target.checkValidity()) change(() => { o[k] = Number(e.target.value); }, true); } })))))));
 }
 function colour(value, set, label) {
