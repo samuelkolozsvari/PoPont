@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.6 (December 2026)
+
+New:
+- The output editor shows the lyrics or Scripture that is on air.
+- Desk: one preview by default, a + button adds up to 3.
+
+Changed:
+- Clear sits on top of the displays; smaller Previous and Next are pinned at the bottom.
+- Removed the "Enter shows ..." hint in the Scripture chapter bar.
+- Removed the red outline around the previews and the dot in the on-air label.
+
 ## 0.2.5 (December 2026)
 
 Fixed:
