@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5 (December 2026)
+
+Fixed:
+- An unplugged monitor can no longer be replaced by another screen at the same place and size. Its output keeps its layout and waits for the monitor to come back.
+
+Changed:
+- Lyrics: the song search and list sit under the schedule in one panel.
+- Scripture: no schedule panel.
+
 ## 0.2.4 (December 2026)
 
 Changed:
