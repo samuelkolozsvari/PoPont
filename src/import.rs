@@ -437,7 +437,7 @@ mod tests {
     fn layouts() {
         let ini = "[Displays]\n1\\Name=Slot 0\n1\\P1_W=268\n2\\Name=STAGE\n2\\Screen=1\n2\\ChromaB=0\n2\\P4_W=700\n2\\P4_Align=66\n2\\P4_Weight=75\n2\\P4_SEnab=true\n2\\P4_SSpread=3\nsize=2\n";
         let screen = Target::Monitor { name: "Hall".into(), x: 0, y: 0, w: 1280, h: 720 };
-        let out = layout(ini, &[screen.clone()]).unwrap();
+        let out = layout(ini, std::slice::from_ref(&screen)).unwrap();
         let l = &out[1].layers[LYRICS];
         assert_eq!((out[1].w, &out[1].target, out[1].bg.as_str()), (1280, &screen, "#004700"));
         assert_eq!((l.w, l.weight, l.stroke, l.h_align.as_str(), l.v_align.as_str()), (700, 700, 3, "right", "bottom"));

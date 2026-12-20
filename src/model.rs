@@ -110,7 +110,16 @@ pub const NEXT: usize = 5;
 pub const CLOCK: usize = 6;
 /// Fills in only while a slide repeats the one before it, so the singers know which time they are on.
 pub const REPEAT: usize = 7;
-pub const LAYERS: usize = 8;
+/// A third translation, for a third language, with its reference.
+pub const THIRD: usize = 8;
+pub const REF3: usize = 9;
+/// More translations, added in the settings: THIRD + 2n and REF3 + 2n for n = 0, 1.
+#[allow(dead_code)] // reached as THIRD + 2n and REF3 + 2n
+pub const FOURTH: usize = 10;
+#[allow(dead_code)]
+pub const REF4: usize = 11;
+pub const LAYERS: usize = 12;
+pub const MORE: usize = 2;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Output {
@@ -148,6 +157,10 @@ impl Output {
                 Layer { color: "#aaaaaa".into(), ..l(760, 240, 48) },
                 Layer { visible: false, weight: 700, h_align: "right".into(), v_align: "bottom".into(), x: 1400, w: 480, ..l(940, 110, 48) },
                 Layer { color: "#ffd54a".into(), weight: 700, h_align: "right".into(), v_align: "top".into(), x: 1400, w: 400, ..l(60, 160, 96) },
+                Layer { visible: false, ..l(480, 340, 58) },
+                Layer { visible: false, ..l(1010, 60, 36) },
+                Layer { visible: false, ..l(480, 340, 58) },
+                Layer { visible: false, ..l(1010, 60, 36) },
             ],
         }
     }
@@ -196,8 +209,13 @@ impl Output {
 pub struct Settings {
     pub light: bool,
     pub search_bible: String,
+    /// Translation of the primary text and Reference 1, and of the secondary text and Reference 2, unless an output's layer picks its own.
+    pub primary_bible: String,
+    pub secondary_bible: String,
+    /// Translations added after the primary and secondary one, at most `MORE`.
+    pub more_bibles: Vec<String>,
     pub api_port: u16,
-    /// false: only this computer may use the Stream Deck server.
+    /// false: only this computer may use the Web control server.
     pub api_lan: bool,
     /// Seconds the outputs take to fade when cleared or shown again.
     pub clear_fade: f32,
@@ -205,7 +223,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { light: false, search_bible: String::new(), api_port: 8100, api_lan: true, clear_fade: 0.2 }
+        Settings { light: false, search_bible: String::new(), primary_bible: String::new(), secondary_bible: String::new(), more_bibles: vec![], api_port: 8100, api_lan: true, clear_fade: 0.2 }
     }
 }
 

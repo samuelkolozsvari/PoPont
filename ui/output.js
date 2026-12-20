@@ -7,7 +7,7 @@ function show(s) {
   if (s.rev <= rev) return;
   rev = s.rev;
   const out = s.outputs.find(o => o.id === window.OUTPUT);
-  if (out) stage.set(out.config, out.program, out.cleared, s.fade);
+  if (out) stage.set(out.config, out.program, out.cleared, s.fade, out.editing);
 }
 await listen('live', show);
 show(await call('snapshot'));

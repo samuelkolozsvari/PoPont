@@ -1,5 +1,5 @@
 import { call } from './bridge.js';
-import { h, openDialog, attempt, ask, toast } from './dom.js';
+import { h, openDialog, attempt, ask, toast, iconButton } from './dom.js';
 import { S, saveSettings, importFile, exportFile, act, loadLists } from './main.js';
 
 const KEYS = [
@@ -17,7 +17,7 @@ const PAGES = {
   ]],
   bible: ['Bible', biblePage],
   data: ['Library', dataPage],
-  deck: ['Stream Deck', () => [
+  deck: ['Web control', () => [
     h('p', {}, S.status?.api ?? ''),
     line('Port', h('input', { type: 'number', min: 1024, max: 65535, value: S.lists.settings.api_port, onchange: e => { if (e.target.checkValidity()) saveSettings({ api_port: Number(e.target.value) }); } })),
     h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: S.lists.settings.api_lan, onchange: e => saveSettings({ api_lan: e.target.checked }) }), 'Allow control from other computers'),
@@ -45,13 +45,32 @@ function biblePage() {
   const names = h('div', { class: 'names' });
   const pick = h('select', { 'aria-label': 'Translation', onchange: () => attempt(show) }, S.lists.bibles.map(b => h('option', { value: b }, b)));
   pick.value = S.lists.searchBible;
+  const save = () => attempt(() => call('set_book_names', { id: pick.value, names: [...names.querySelectorAll('input')].map(x => x.value.trim()) }));
   async function show() {
     const id = pick.value, b = await call('book_names', { id });
     names.replaceChildren(...b.standard.map((s, i) => h('label', {}, s, h('input', { value: b.custom[i] ?? '', placeholder: b.names[i] || s,
-      onchange: () => attempt(() => call('set_book_names', { id, names: [...names.querySelectorAll('input')].map(x => x.value.trim()) })) }))));
+      onchange: save }))));
   }
   attempt(show);
-  return [line('Translation', pick), h('p', {}, 'Book names on the outputs. Empty uses the name in the file.'), names];
+  const more = () => {
+    const box = h('div');
+    const save = async next => { await saveSettings({ more_bibles: next }); draw(); };
+    function draw() {
+      const list = S.lists.settings.more_bibles;
+      const rows = list.map((id, n) => {
+        const s = h('select', { 'aria-label': ['Third', 'Fourth'][n], onchange: e => save(list.map((b, m) => m === n ? e.target.value : b)) }, S.lists.bibles.map(b => h('option', { value: b }, b)));
+        s.value = id;
+        return line(['Third', 'Fourth'][n], h('span', { class: 'actions' }, s, n === list.length - 1 && iconButton('x', 'Remove', () => save(list.slice(0, -1)))));
+      });
+      box.replaceChildren(...rows, list.length < 2 && h('div', { class: 'actions' }, iconButton('plus', 'Add a translation', () => save([...list, S.lists.bibles[0]]))));
+    }
+    draw();
+    return box;
+  };
+  const role = (label, key, none) => { const s = h('select', { 'aria-label': label, onchange: e => saveSettings({ [key]: e.target.value }) }, [['', none], ...S.lists.bibles.map(b => [b, b])].map(([v, t]) => h('option', { value: v }, t))); s.value = S.lists.settings[key]; return line(label, s); };
+  return [h('h3', {}, 'On the outputs'), role('Primary', 'primary_bible', 'First translation'), role('Secondary', 'secondary_bible', 'None'), more(),
+    h('p', {}, 'Primary fills Primary text and Reference 1, Secondary fills Secondary text and Reference 2. Press + to add a third and a fourth translation, they get their own layers on the Outputs page. An output can pick its own there.'),
+    h('h3', {}, 'Book names'), line('Translation', pick), h('p', {}, 'Book names on the outputs. Empty uses the name in the file.'), names];
 }
 
 const importBible = () => h('button', { onclick: () => importFile('bible', { multiple: true, filters: [{ name: 'Bible', extensions: ['xml'] }] }) }, 'Import Bible (.xml)…');

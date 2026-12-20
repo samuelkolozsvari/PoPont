@@ -1,6 +1,6 @@
 // Draws one output. The projector windows and the operator's monitors use this same code,
 // so what the operator sees is what the congregation sees.
-export const LAYERS = ['Primary text', 'Secondary text', 'Reference 1', 'Reference 2', 'Lyrics', 'Next lyrics', 'Clock', 'Repeat counter'];
+export const LAYERS = ['Primary text', 'Secondary text', 'Reference 1', 'Reference 2', 'Lyrics', 'Next lyrics', 'Clock', 'Repeat counter', 'Third text', 'Reference 3', 'Fourth text', 'Reference 4'];
 const CLOCK = 6;
 const FLEX = { top: 'flex-start', middle: 'center', bottom: 'flex-end' };
 
@@ -27,12 +27,15 @@ export class Stage {
     this.canvas.style.transform = `translate(${(r.w - w * this.scale) / 2}px, ${(r.h - h * this.scale) / 2}px) scale(${this.scale})`;
   }
 
-  set(config, texts, cleared, fade) {
+  /** `guides`: draw the box of every visible layer, while the output is being laid out. */
+  set(config, texts, cleared, fade, guides = false) {
     this.config = config;
+    this.canvas.classList.toggle('guides', !!guides);
     this.host.style.background = config.bg;
     Object.assign(this.canvas.style, { width: config.w + 'px', height: config.h + 'px', opacity: cleared ? 0 : 1, transitionDuration: `${fade ?? .2}s` });
     config.layers.forEach((l, i) => {
       const box = this.layers[i], text = box.firstChild;
+      box.dataset.name = LAYERS[i];
       const black = `rgba(0,0,0,${l.opacity / 255})`;
       Object.assign(box.style, {
         display: l.visible ? 'flex' : 'none', left: l.x + 'px', top: l.y + 'px', width: l.w + 'px', height: l.h + 'px',

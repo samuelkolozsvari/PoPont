@@ -1,4 +1,4 @@
-//! The one place that changes anything. Clicks, menus and the Stream Deck all send a `Cmd`.
+//! The one place that changes anything. Clicks, menus and the Web control all send a `Cmd`.
 use crate::import::{self, Result};
 use crate::live::{Cue, Kind, Live};
 use crate::model::*;
@@ -25,6 +25,8 @@ pub enum Cmd {
     Clear { on: Option<bool> },
     AddStage,
     StageOpen { id: u32, open: bool },
+    /// Hides or shows the window of a normal output (None: the other one), so another program can be on top.
+    OutputHidden { id: u32, hidden: Option<bool> },
     ShowingLyrics,
     SearchSongs { q: String },
     Suggest { q: String },
@@ -35,6 +37,8 @@ pub enum Cmd {
     SplitSong { text: String },
     SaveSong { old: String, title: String, order: String, text: String, replace: bool },
     DeleteSong { title: String },
+    /// The output being laid out on the Outputs page: its screen shows the boxes of its layers. None when not editing.
+    Editing { id: Option<u32> },
     SetSchedule { titles: Vec<String>, #[serde(default)] notes: Vec<String>, row: Option<usize> },
     SetOutputs { outputs: Vec<Output> },
     SetSettings { settings: Settings },
@@ -55,7 +59,7 @@ pub struct Effect {
 
 /// Everything Companion can ask for, as listed in the settings. A new address goes here and into `http`;
 /// a test calls each one. N is a number counted from 1.
-pub const ADDRESSES: [(&str, &[(&str, &str)]); 4] = [
+pub const ADDRESSES: [(&str, &[(&str, &str)]); 5] = [
     ("Slides and songs", &[
         ("/next", "Next slide or verse"),
         ("/prev", "Previous slide or verse"),
@@ -72,6 +76,12 @@ pub const ADDRESSES: [(&str, &[(&str, &str)]); 4] = [
         ("/stage/N/open", "Open Stage Display N"),
         ("/stage/N/close", "Close it"),
         ("/stage/N/status_open", "1 when open, otherwise 0"),
+    ]),
+    ("Hide an output window", &[
+        ("/output/N/hide", "Take the window of output N away, for example to see vMix underneath"),
+        ("/output/N/show", "Bring it back"),
+        ("/output/N/toggle", "Hide it, or bring it back"),
+        ("/output/N/status_hidden", "1 when hidden, otherwise 0"),
     ]),
     ("Button labels and feedback", &[
         ("/status_clear", "1 when cleared, otherwise 0"),
@@ -117,6 +127,7 @@ pub struct App {
     live: Live,
     /// Closed Stage Displays. They are never cleared.
     stage_closed: HashSet<u32>,
+    editing: Option<u32>,
     results: Vec<VerseKey>,
     pub screens: Vec<Target>,
     /// The real pixel size of each of `screens`.
@@ -137,6 +148,7 @@ impl App {
             outputs: store.get::<Vec<Output>>("outputs").map_or_else(|| vec![Output::new(1, "Main output")], |mut all| { all.iter_mut().for_each(Output::pad_layers); all }),
             live: Live::default(),
             stage_closed: HashSet::new(),
+            editing: None,
             settings,
             results: vec![],
             screens: vec![],
@@ -165,7 +177,7 @@ impl App {
 
     /// The translation that search uses.
     fn search_bible(&self) -> Option<&Bible> {
-        self.bible(&self.settings.search_bible).or(self.bibles.first())
+        self.bible(&self.settings.search_bible).or(self.bible(&self.settings.primary_bible)).or(self.bibles.first())
     }
 
     fn book_name(bible: Option<&Bible>, i: usize) -> String {
@@ -192,13 +204,22 @@ impl App {
             Some(Cue::Verse(key)) => {
                 let verse = |b: Option<&Bible>| b.and_then(|b| self.store.verse(&b.id, *key)).unwrap_or_default();
                 let chosen = |i: usize| self.bible(&out.layers[i].bible);
-                let primary = chosen(PRIMARY).or(self.bibles.first());
+                let primary = chosen(PRIMARY).or(self.bible(&self.settings.primary_bible)).or(self.bibles.first());
+                let secondary = chosen(SECONDARY).or(self.bible(&self.settings.secondary_bible));
                 t[PRIMARY] = verse(primary);
-                t[SECONDARY] = verse(chosen(SECONDARY));
+                t[SECONDARY] = verse(secondary);
                 // Without its own translation a reference follows the text above it.
-                for (layer, bible) in [(REF1, chosen(REF1).or(primary)), (REF2, chosen(REF2).or(chosen(SECONDARY)))] {
+                for (layer, bible) in [(REF1, chosen(REF1).or(primary)), (REF2, chosen(REF2).or(secondary))] {
                     if !verse(bible).is_empty() {
                         t[layer] = self.reference(bible, *key);
+                    }
+                }
+                // Only the translations added in the settings fill their layers.
+                for (n, id) in self.settings.more_bibles.iter().take(MORE).enumerate() {
+                    let bible = chosen(THIRD + 2 * n).or(self.bible(id));
+                    t[THIRD + 2 * n] = verse(bible);
+                    if !verse(chosen(REF3 + 2 * n).or(bible)).is_empty() {
+                        t[REF3 + 2 * n] = self.reference(chosen(REF3 + 2 * n).or(bible), *key);
                     }
                 }
             }
@@ -223,7 +244,7 @@ impl App {
             .iter()
             .map(|o| {
                 let cleared = l.cleared && !o.stage;
-                json!({ "id": o.id, "program": self.texts(o, l.program.as_ref()), "cleared": cleared, "closed": self.stage_closed.contains(&o.id), "config": o })
+                json!({ "id": o.id, "program": self.texts(o, l.program.as_ref()), "cleared": cleared, "closed": self.stage_closed.contains(&o.id), "editing": self.editing == Some(o.id), "config": o })
             })
             .collect();
         let slides: Vec<Value> = l.song.slides.iter().map(|b| json!({ "tag": b.tag, "label": text::label(&b.tag), "text": b.text })).collect();
@@ -456,9 +477,9 @@ impl App {
                 (l.w, l.h) = (l.w.clamp(10, 10000), l.h.clamp(10, 10000));
             }
         }
-        // Choosing another screen for a closed Stage Display opens it there.
+        // Choosing another screen for a closed or hidden output opens it there.
         let old = &self.outputs;
-        self.stage_closed.retain(|&id| outputs.iter().any(|o| o.id == id && o.stage && old.iter().any(|p| p.id == id && p.target == o.target)));
+        self.stage_closed.retain(|&id| outputs.iter().any(|o| o.id == id && old.iter().any(|p| p.id == id && p.target == o.target)));
         self.outputs = outputs;
         self.fit_canvases();
         self.store.set("outputs", &self.outputs)
@@ -576,6 +597,17 @@ impl App {
                 self.open_stage(id, open)?;
                 effect.windows = true;
             }
+            Cmd::OutputHidden { id, hidden } => {
+                if !self.outputs.iter().any(|o| o.id == id && !o.stage) {
+                    return Err("This output no longer exists.".into());
+                }
+                if hidden.unwrap_or(!self.stage_closed.contains(&id)) {
+                    self.stage_closed.insert(id);
+                } else {
+                    self.stage_closed.remove(&id);
+                }
+                effect.windows = true;
+            }
             Cmd::ShowingLyrics => self.live.active = Kind::Song,
             Cmd::SearchSongs { q } => {
                 let q = text::fold(&q);
@@ -635,6 +667,10 @@ impl App {
                 self.set_outputs(outputs)?;
                 effect.windows = true;
             }
+            Cmd::Editing { id } => {
+                self.editing = id;
+                effect.live = true;
+            }
             Cmd::SetSettings { settings } => {
                 self.store.set("settings", &settings)?;
                 self.settings = settings;
@@ -667,7 +703,7 @@ impl App {
         Ok((value, effect))
     }
 
-    /// The Stream Deck and Companion addresses (`ADDRESSES`). Live control only: the server has no
+    /// The Web control and Companion addresses (`ADDRESSES`). Live control only: the server has no
     /// password, so nothing here edits or deletes. None means there is nothing at this address.
     pub fn http(&mut self, path: &str) -> Option<(String, Effect)> {
         let (name, arg) = path.strip_prefix('/')?.split_once('/').map_or((&path[1..], None), |(n, a)| (n, Some(a)));
@@ -713,6 +749,18 @@ impl App {
             ("clear_toggle", None) => Cmd::Clear { on: None },
             ("clear_on", None) => Cmd::Clear { on: Some(true) },
             ("clear_off", None) => Cmd::Clear { on: Some(false) },
+            ("output", Some(rest)) => {
+                let (n, action) = rest.split_once('/')?;
+                let o = self.outputs.iter().filter(|o| !o.stage).nth(number(n)?)?;
+                let id = o.id;
+                match action {
+                    "status_hidden" => return read(flag(self.stage_closed.contains(&id))),
+                    "hide" => Cmd::OutputHidden { id, hidden: Some(true) },
+                    "show" => Cmd::OutputHidden { id, hidden: Some(false) },
+                    "toggle" => Cmd::OutputHidden { id, hidden: None },
+                    _ => return None,
+                }
+            }
             ("stage", Some(rest)) => {
                 let (n, action) = rest.split_once('/')?;
                 let o = self.outputs.iter().filter(|o| o.stage).nth(number(n)?)?;
@@ -822,6 +870,42 @@ mod tests {
     }
 
     #[test]
+    fn the_output_being_edited_says_so() {
+        let mut t = app("editing");
+        let a = &mut t.0;
+        let editing = |a: &mut App| a.snapshot()["outputs"][0]["editing"].clone();
+        assert_eq!(editing(a), false);
+        a.run(Cmd::Editing { id: Some(a.outputs[0].id) }).unwrap();
+        assert_eq!(editing(a), true);
+        a.run(Cmd::Editing { id: None }).unwrap();
+        assert_eq!(editing(a), false);
+    }
+
+    #[test]
+    fn settings_choose_primary_and_secondary_bibles() {
+        let mut t = app("bibles");
+        let a = &mut t.0;
+        let bible = |id: &str, w: &str| Bible { id: id.into(), names: vec![String::new(); 66], custom: vec![String::new(); 66], verses: vec![((42, 3, 16), w.into())] };
+        a.store.put_bibles(&[bible("A", "alfa"), bible("B", "béta"), bible("C", "gamma")]).unwrap();
+        a.bibles = a.store.bibles().unwrap();
+        a.live.pick_verse(&[(42, 3, 16)], 0);
+        let p = program(a);
+        assert_eq!((p[PRIMARY].as_str(), p[SECONDARY].as_str()), (Some("alfa"), Some("")));
+        let mut settings = a.settings.clone();
+        (settings.primary_bible, settings.secondary_bible) = ("B".into(), "A".into());
+        a.run(Cmd::SetSettings { settings }).unwrap();
+        let p = program(a);
+        assert_eq!((p[PRIMARY].as_str(), p[SECONDARY].as_str(), p[REF1].as_str(), p[REF2].as_str()), (Some("béta"), Some("alfa"), Some("John 3:16"), Some("John 3:16")));
+        // Not added in the settings: nothing there. Added: the text and its reference. A fourth needs no third.
+        assert_eq!((p[THIRD].as_str(), p[REF3].as_str()), (Some(""), Some("")));
+        let mut settings = a.settings.clone();
+        settings.more_bibles = vec!["C".into(), "A".into()];
+        a.run(Cmd::SetSettings { settings }).unwrap();
+        let p = program(a);
+        assert_eq!((p[THIRD].as_str(), p[REF3].as_str(), p[FOURTH].as_str(), p[REF4].as_str()), (Some("gamma"), Some("John 3:16"), Some("alfa"), Some("John 3:16")));
+    }
+
+    #[test]
     fn schedule_notes_follow_their_songs() {
         let mut t = app("notes");
         let a = &mut t.0;
@@ -907,7 +991,7 @@ mod tests {
         a.run(Cmd::Next).unwrap();
         assert_eq!((shows(a, 1), shows(a, one), shows(a, two)), ("egy".into(), "egy".into(), "egy".into()));
 
-        // Clear, from the button or the Stream Deck, is for normal outputs only.
+        // Clear, from the button or the Web control, is for normal outputs only.
         assert!(!a.run(Cmd::Clear { on: None }).unwrap().1.windows);
         assert_eq!((shows(a, 1), shows(a, one), shows(a, two)), ("".into(), "egy".into(), "egy".into()));
         a.run(Cmd::Next).unwrap();
@@ -980,6 +1064,19 @@ mod tests {
         assert_eq!(get(a, "/stage/1/clear_on"), None, "a Stage Display cannot be cleared");
         a.http("/stage/1/close");
         assert_eq!(get(a, "/stage/1/status_open").unwrap(), "0");
+
+        // A normal output can be hidden, so another program's window is on top, and shown again. Stage Displays have their own.
+        let shown = |a: &App| a.open_outputs().iter().filter(|o| !o.stage).count();
+        let before = shown(a);
+        assert!(a.http("/output/1/hide").unwrap().1.windows);
+        assert_eq!((get(a, "/output/1/status_hidden").unwrap(), shown(a)), ("1".into(), before - 1));
+        a.http("/output/1/show");
+        assert_eq!((get(a, "/output/1/status_hidden").unwrap(), shown(a)), ("0".into(), before));
+        a.http("/output/1/toggle");
+        assert_eq!(get(a, "/output/1/status_hidden").unwrap(), "1");
+        a.http("/output/1/toggle");
+        assert_eq!(get(a, "/output/1/status_hidden").unwrap(), "0");
+        assert_eq!(get(a, "/output/9/hide"), None);
 
         // Everything listed in the settings answers.
         for (address, _) in ADDRESSES.iter().flat_map(|g| g.1) {

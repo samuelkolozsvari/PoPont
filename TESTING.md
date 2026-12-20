@@ -1,6 +1,6 @@
 # Testing
 
-`cargo test` covers the song editor, search, references, live control, the Stream Deck addresses, all importers, export and re-import, the database, backups and the web server. `tests/qt.*` holds values written by Qt itself.
+`cargo test` covers the song editor, search, references, live control, the Web control addresses, all importers, export and re-import, the database, backups and the web server. `tests/qt.*` holds values written by Qt itself.
 
 A real library can be timed and round-tripped with:
 

@@ -3,7 +3,7 @@
 ```
 clicks, menu ─┐
               ├─> Cmd ─> App::run (one lock) ─> full snapshot ─> every window draws it
-Stream Deck ──┘                └─> SQLite
+Web control ──┘                └─> SQLite
 ```
 
 Rust holds the only truth. A window never changes anything itself: it sends a `Cmd` and draws the snapshot that comes back. Snapshots are always complete and numbered, so a window that missed one is right again with the next.
@@ -17,7 +17,7 @@ Rust holds the only truth. A window never changes anything itself: it sends a `C
 | `src/store.rs` | SQLite and backups |
 | `src/import.rs`, `src/qini.rs` | `.ppdb`, old presets, Bible XML, EasyWorship 7 |
 | `src/windows.rs` | Output windows and monitors |
-| `src/server.rs` | Stream Deck web server |
+| `src/server.rs` | Web control server |
 | `src/main.rs` | Start, menu, and the link between all of these |
 | `ui/stage.js` | Draws an output. Used by the projector windows **and** the operator's monitors |
 | `ui/main.js`, `workspace.js`, `song.js`, `settings.js` | The operator's pages |
@@ -30,7 +30,7 @@ Rust holds the only truth. A window never changes anything itself: it sends a `C
 - **No macOS full-screen mode for projectors.** It animates and ends when you switch apps. A borderless window above the menu bar is used instead. Tauri only hands out a raw window pointer, so this needs `unsafe`.
 - **Quitting always asks.** macOS can end an app from the Dock without a question, and Tauri has no event for it, so a method is added to the app's delegate. This and the line above are the only two `unsafe` places, both in `windows.rs`.
 - **Monitors are remembered by name, position and size,** not by number, and are checked every two seconds. An output is never placed over the operator's own screen.
-- **Next/Previous follow what was last shown or opened,** not the visible tab. Searching a verse while a song is live can no longer make the Stream Deck replace the lyric.
+- **Next/Previous follow what was last shown or opened,** not the visible tab. Searching a verse while a song is live can no longer make the Web control replace the lyric.
 
 ## Different from the C++ app on purpose
 

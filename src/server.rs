@@ -1,4 +1,4 @@
-//! The small web server for Stream Deck and Companion buttons.
+//! The small web server for Web control and Companion buttons.
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::time::Duration;

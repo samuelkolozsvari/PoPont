@@ -26,7 +26,9 @@ export async function loadLists() {
   drawSchedule();
   await searchSongs();
   const sel = $('#search-bible');
-  sel.replaceChildren(...S.lists.bibles.map(b => h('option', { value: b }, b)));
+  // Only the translations added in the settings, and the one searched now.
+  const st = S.lists.settings, used = [st.primary_bible || S.lists.bibles[0], st.secondary_bible, ...st.more_bibles, S.lists.searchBible];
+  sel.replaceChildren(...S.lists.bibles.filter(b => used.includes(b)).map(b => h('option', { value: b }, b)));
   sel.value = S.lists.searchBible ?? '';
   sel.hidden = !S.lists.bibles.length;
   if (!S.view) drawVerses();
@@ -376,12 +378,14 @@ export function setMode(mode) {
   S.mode = document.body.dataset.mode = mode;
   document.querySelectorAll('#modes button').forEach(b => b.dataset.mode === mode ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   if (mode === 'scripture') $('#bible-search').focus();
+  workspace.editing(false);
   if (mode === 'outputs') workspace.update();
 }
 document.querySelectorAll('#modes button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 export const saveSettings = patch => attempt(async () => {
   Object.assign(S.lists.settings, patch);
   await call('set_settings', { settings: S.lists.settings });
+  workspace.refresh();
 });
 const LAYOUT = [{ name: 'PoPont layout', extensions: ['json', 'ini'] }], TEXT = [{ name: 'Schedule', extensions: ['txt'] }];
 export async function importFile(kind, opts, replace = true) {

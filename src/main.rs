@@ -162,13 +162,13 @@ fn watch(handle: AppHandle) {
                     let h = handle.clone();
                     std::thread::spawn(move || server::serve(listener, move |r| answer(&h, &r)));
                     listening = Some(want);
-                    format!("Stream Deck: port {}", want.0)
+                    format!("Web control: port {}", want.0)
                 }
-                Err(e) => format!("Stream Deck off: {e}"),
+                Err(e) => format!("Web control off: {e}"),
             };
             set_api(&handle, text);
         } else if listening != Some(want) {
-            set_api(&handle, "Stream Deck: restart PoPont to use the new setting".into());
+            set_api(&handle, "Web control: restart PoPont to use the new setting".into());
         }
         std::thread::sleep(Duration::from_secs(2));
     }
@@ -270,7 +270,7 @@ fn main() {
                     return Ok(());
                 }
             };
-            app.manage(Shared { app: Mutex::new(state), problems: Mutex::default(), api: Mutex::new("Stream Deck: starting".into()) });
+            app.manage(Shared { app: Mutex::new(state), problems: Mutex::default(), api: Mutex::new("Web control: starting".into()) });
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("PoPont")
                 .inner_size(1440.0, 860.0)

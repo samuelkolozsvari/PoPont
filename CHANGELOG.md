@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0 (December 2026)
+
+New:
+- Stage Displays are independent: Clear only affects the normal outputs, and a Stage Display cannot be cleared at all.
+- Two live previews on the desk, each showing any output or Stage Display.
+- Repeat counter: a layer that shows 1/3, 2/3, 3/3 when the same slide comes several times in a row.
+- Notes under songs in the schedule (double-click, or F2).
+- Primary and secondary translation in the settings, and a + to add a third and a fourth, each with its own text and reference layer.
+- Outputs on a monitor take that monitor's pixel size; the editor lays out on it directly.
+- Layout guides: the real screen of the output being edited draws the boxes of its layers.
+- Clock options (12-hour, AM/PM, seconds, background box), clear fade time, ⌘T to search in text, ⌘Enter to jump to search.
+- Companion / web control: every live function has an address, including hiding and showing an output window (`/output/N/hide`, `/show`, `/toggle`). "Stream Deck" is now called "Web control".
+- Simpler, more modern design with shorter wording.
+- Installers for macOS (dmg) and Windows (exe, msi).
+
+Fixed:
+- The double-click that added a song to the schedule is gone.
+- Károli verse numbering: the corrected English and Romanian Bible files in `BibleXML` follow it.
+
 ## Unreleased
 
 Interface polish, using the design-system rules of the `design-taste-frontend` skill (its website parts do not apply to an operator's desk):

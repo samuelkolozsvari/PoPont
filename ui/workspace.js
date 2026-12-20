@@ -5,11 +5,15 @@ import { Stage, LAYERS } from './stage.js';
 import { S } from './main.js';
 
 const SAMPLE = {
-  lyrics: ['', '', '', '', 'Őrizz, Uram, szüntelen\nÚtmutatóm te légy', 'Égi fény ragyog reám', '', '2/3'],
+  lyrics: ['', '', '', '', 'Őrizz, Uram, szüntelen\nÚtmutatóm te légy', 'Égi fény ragyog reám', '', '2/3', '', ''],
   scripture: ['Mert úgy szerette Isten a világot, hogy egyszülött Fiát adta, hogy aki hisz őbenne, el ne vesszen, hanem örök élete legyen.',
-    'For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life.', 'János 3:16', 'John 3:16', '', '', '', ''],
+    'For God so loved the world, that he gave his only Son, that whoever believes in him should not perish but have eternal life.', 'János 3:16', 'John 3:16', '', '', '', '',
+    'Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, ca oricine crede în El să nu piară, ci să aibă viaţa veşnică.', 'Ioan 3:16', 'And what was said to Nicodemus still stands: God so loved the world.', 'John 3:16'],
 };
-const SHOWN = { lyrics: [4, 5, 6, 7], scripture: [0, 1, 2, 3, 6] };
+const SHOWN = { lyrics: [4, 5, 6, 7], scripture: [0, 1, 2, 3, 8, 9, 10, 11, 6] };
+// Where a layer sits in the list: translations added in the settings come right after Primary and Secondary.
+const ORDER = [0, 1, 8, 10, 2, 3, 9, 11, 4, 5, 6, 7];
+const added = i => i < 8 || Math.floor((i - 8) / 2) < S.lists.settings.more_bibles.length;
 const WEIGHTS = [[100, 'Thin'], [200, 'Extra light'], [300, 'Light'], [400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold'], [800, 'Extra bold'], [900, 'Black']];
 
 let outs = null, out = 1, layer = 4, sample = 'lyrics', history = [], busy = false, dirty = false, fonts = [], drag = null;
@@ -27,7 +31,14 @@ export function update() {
   outs = copy(next);
   render();
 }
-let seen = null;
+let seen = null, sent = null;
+/** Tells the real screen of the output being edited to draw the layer boxes, only while this page is open. */
+export function editing(on) {
+  const id = on && outs ? out : null;
+  if (sent !== id) { sent = id; call('editing', { id }).catch(() => {}); }
+}
+/** The settings decide which layers exist, so the list is drawn again when they change. */
+export const refresh = () => { if (outs && S.mode === 'outputs') render(); };
 
 function remember() {
   const now = JSON.stringify(outs);
@@ -90,7 +101,7 @@ function left(o) {
       h('label', {}, 'Name', h('input', { value: o.name, onchange: e => change(() => { o.name = e.target.value.trim() || o.name; }, true) })),
       h('label', {}, 'Screen', targetSelect(o))),
     h('h2', {}, 'Layers'),
-    LAYERS.map((name, i) => h('div', { class: 'row' + (i === layer ? ' open' : ''), tabindex: 0, onclick: () => select(i), onkeydown: e => { if (e.key === 'Enter') select(i); } },
+    ORDER.filter(added).map(i => [LAYERS[i], i]).map(([name, i]) => h('div', { class: 'row' + (i === layer ? ' open' : ''), tabindex: 0, onclick: () => select(i), onkeydown: e => { if (e.key === 'Enter') select(i); } },
       h('span', { class: 'name', style: o.layers[i].visible ? '' : 'color:var(--dim)' }, name),
       iconButton(o.layers[i].visible ? 'eye' : 'eyeoff', o.layers[i].visible ? 'Hide layer' : 'Show layer', e => { e.stopPropagation(); change(() => { o.layers[i].visible = !o.layers[i].visible; }, true); }))));
 }
@@ -112,11 +123,11 @@ function right(o) {
   const check = (label, key) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: l[key], onchange: e => change(() => { l[key] = e.target.checked; }, true) }), label);
   const pick = (label, key, list) => { const s = h('select', { onchange: e => change(() => { l[key] = typeof l[key] === 'number' ? Number(e.target.value) : e.target.value; }) }, screens(l[key], list).map(([v, t]) => h('option', { value: String(v) }, t))); s.value = String(l[key]); return h('label', {}, label, s); };
   const seg = (key, list) => h('div', { class: 'seg' }, list.map(([v, t]) => h('button', { 'aria-pressed': String(l[key] === v), onclick: () => change(() => { l[key] = v; }, true) }, t)));
-  const bibles = [['', layer === 0 ? 'First translation' : layer === 1 ? 'None' : 'Same as the text'], ...S.lists.bibles.map(b => [b, b])];
+  const bibles = [['', layer === 0 ? 'Primary (Settings)' : layer === 1 ? 'Secondary (Settings)' : layer === 8 ? 'Third (Settings)' : layer === 10 ? 'Fourth (Settings)' : 'Same as the text'], ...S.lists.bibles.map(b => [b, b])];
   return h('div', { class: 'scroll' },
     h('h2', {}, LAYERS[layer]),
     h('div', { class: 'stack' },
-      layer < 4 && pick('Translation', 'bible', bibles),
+      (layer < 4 || layer > 7) && pick('Translation', 'bible', bibles),
       layer === 7 && [h('p', { style: 'color:var(--dim);font-size:13px' }, 'Shows which time a slide is sung, when the same words repeat in a row.'), check('Show total (2/3)', 'total')],
       layer === 6 && [
         check('Show on this output', 'visible'),
@@ -170,7 +181,7 @@ function middle() {
 }
 function draw() {
   const o = current(), shown = copy(o);
-  shown.layers.forEach((l, i) => { l.visible &&= SHOWN[sample].includes(i); });
+  shown.layers.forEach((l, i) => { l.visible &&= SHOWN[sample].includes(i) && added(i); });
   const texts = [...SAMPLE[sample]];
   if (!shown.layers[7].total) texts[7] = '2';
   stage.set(shown, texts, false);
@@ -192,7 +203,7 @@ function place() {
     let b = boxes.children[n];
     if (!b) { b = h('div', { class: 'box' }, h('span', {}, LAYERS[i]), ['nw', 'ne', 'sw', 'se'].map(c => h('u', { class: c, 'data-c': c }))); b.addEventListener('pointerdown', e => grab(e, i)); boxes.append(b); }
     at(b, l.x * k, l.y * k, l.w * k, l.h * k);
-    b.hidden = !l.visible;
+    b.hidden = !l.visible || !added(i);
     b.classList.toggle('on', i === layer);
   });
 }
@@ -246,6 +257,7 @@ function render() {
   const o = current();
   out = o.id;
   const root = $('#workspace'), scroll = [...root.children].map(c => c.scrollTop);
+  editing(S.mode === 'outputs');
   root.replaceChildren(left(o), middle(), right(o));
   [...root.children].forEach((c, i) => { c.scrollTop = scroll[i] ?? 0; });
   draw();
