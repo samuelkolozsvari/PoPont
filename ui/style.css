@@ -126,8 +126,8 @@ kbd { font: inherit; font-size: var(--t-caption); color: var(--text); background
 /* ---------------------------------------------------------------- panels */
 main { --w-sched: 248px; --w-lib: 300px; --w-desk: 400px; flex: 1; min-height: 0; display: grid; gap: var(--gap); padding: 0 var(--gap) var(--gap); }
 body[data-mode=lyrics] main { grid-template-columns: minmax(216px, var(--w-sched)) minmax(216px, var(--w-lib)) minmax(300px, 1fr) minmax(292px, var(--w-desk)); }
-body[data-mode=scripture] main { grid-template-columns: minmax(216px, var(--w-sched)) minmax(420px, 1fr) minmax(292px, var(--w-desk)); }
-body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :is(#library, #slides, #workspace), body[data-mode=outputs] .pane { display: none; }
+body[data-mode=scripture] main { grid-template-columns: minmax(420px, 1fr) minmax(292px, var(--w-desk)); }
+body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :is(#schedule, #library, #slides, #workspace), body[data-mode=outputs] .pane { display: none; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border-radius: var(--r-surface); overflow: hidden; }
 .pane { position: relative; }
 /* Drag handles on the edge between two panels. */
