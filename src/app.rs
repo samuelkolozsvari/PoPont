@@ -970,6 +970,23 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_monitor_leaves_its_output_untouched() {
+        let mut t = app("missing");
+        let a = &mut t.0;
+        let tv = Target::Monitor { name: "TV".into(), x: 0, y: 0, w: 1920, h: 1080 };
+        a.set_screens(vec![tv.clone()], vec![(1920, 1080)]).unwrap();
+        let mut outputs = a.outputs.clone();
+        outputs[0].target = tv.clone();
+        a.run(Cmd::SetOutputs { outputs }).unwrap();
+        let before = serde_json::to_string(&a.outputs[0]).unwrap();
+        // Unplugged: the laptop screen has the same place and size but is not the TV.
+        let laptop = Target::Monitor { name: "Built-in".into(), x: 0, y: 0, w: 1920, h: 1080 };
+        a.set_screens(vec![laptop], vec![(2880, 1800)]).unwrap();
+        a.set_screens(vec![], vec![]).unwrap();
+        assert_eq!(serde_json::to_string(&a.outputs[0]).unwrap(), before);
+    }
+
+    #[test]
     fn clear_and_output_changes_leave_stage_displays_alone() {
         let mut t = app("stage");
         let a = &mut t.0;

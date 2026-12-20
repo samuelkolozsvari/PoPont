@@ -68,9 +68,11 @@ pub fn screens(app: &AppHandle) -> Vec<Screen> {
 pub fn find<'a>(want: &Target, all: &[&'a Target], claimed: &[&Target]) -> Option<&'a Target> {
     let Target::Monitor { name, x, y, w, h } = want else { return None };
     let score = |s: &Target| match s {
-        Target::Monitor { name: n, x: x2, y: y2, w: w2, h: h2 } => {
-            let (n, p, s) = (n == name, (x2, y2) == (x, y), (w2, h2) == (w, h));
-            if n { 4 + 2 * i32::from(p) + i32::from(s) } else if p && s { 1 } else { 0 }
+        Target::Monitor { name: n2, x: x2, y: y2, w: w2, h: h2 } => {
+            let (n, p, s) = (n2 == name, (x2, y2) == (x, y), (w2, h2) == (w, h));
+            // Another monitor never stands in for a missing one, even at the same place and size:
+            // the output waits until its own monitor is back. Only monitors without a name match by place.
+            if n { 4 + 2 * i32::from(p) + i32::from(s) } else if p && s && (name.is_empty() || n2.is_empty()) { 1 } else { 0 }
         }
         _ => 0,
     };
@@ -233,5 +235,8 @@ mod tests {
         assert_eq!(find(&one, &[&two], &[]), Some(&two), "moved");
         assert_eq!(find(&one, &[&two], &[&two]), None, "the other projector is in use");
         assert_eq!(find(&two, &[&two], &[&two]), Some(&two), "two outputs may be set to one monitor");
+        let laptop = Target::Monitor { name: "Built-in".into(), x: 0, y: 0, w: 1920, h: 1080 };
+        let projector = Target::Monitor { name: "EPSON".into(), x: 0, y: 0, w: 1920, h: 1080 };
+        assert_eq!(find(&projector, &[&laptop], &[]), None, "a different monitor at the same place and size is not the projector");
     }
 }
