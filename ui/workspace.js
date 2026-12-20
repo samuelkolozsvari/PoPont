@@ -24,6 +24,7 @@ const copy = x => JSON.parse(JSON.stringify(x));
 
 /** New data from Rust. While the user is changing something, the page keeps its own version. */
 export function update() {
+  followAir();
   if (S.mode !== 'outputs' || busy || dirty || drag || !S.live.outputs) return;
   const next = S.live.outputs.map(o => o.config);
   if (outs && JSON.stringify(next) === JSON.stringify(outs) && $('#workspace').childElementCount && seen === S.status) return;
@@ -31,7 +32,21 @@ export function update() {
   outs = copy(next);
   render();
 }
-let seen = null, sent = null;
+let seen = null, sent = null, airKind = null;
+/** What this output shows right now: its texts, and whether they are lyrics or Scripture. */
+function onAir() {
+  const p = S.live.outputs?.find(x => x.id === out)?.program;
+  if (!p?.some(Boolean)) return null;
+  return { texts: p, kind: p[4] || p[5] ? 'lyrics' : 'scripture' };
+}
+/** The editor shows what is on air. It switches to the kind of text that comes on air, and redraws when that changes. */
+function followAir() {
+  if (S.mode !== 'outputs' || !outs || !stage || drag) return;
+  const air = onAir();
+  if (air && air.kind !== airKind && air.kind !== sample) { sample = air.kind; if (!SHOWN[sample].includes(layer)) layer = SHOWN[sample][0]; airKind = air.kind; render(); return; }
+  airKind = air?.kind ?? null;
+  draw();
+}
 /** Tells the real screen of the output being edited to draw the layer boxes, only while this page is open. */
 export function editing(on) {
   const id = on && outs ? out : null;
@@ -179,12 +194,13 @@ function middle() {
 function draw() {
   const o = current(), shown = copy(o);
   shown.layers.forEach((l, i) => { l.visible &&= SHOWN[sample].includes(i) && added(i); });
-  const texts = [...SAMPLE[sample]];
+  const air = onAir(), texts = [...SAMPLE[sample]];
+  if (air?.kind === sample) SHOWN[sample].forEach(i => { texts[i] = air.texts[i] ?? ''; });
   if (!shown.layers[7].total) texts[7] = '2';
   stage.set(shown, texts, false);
   paper.style.background = o.bg;
   const over = stage.overflowing();
-  fit.textContent = over.length ? `${over.join(', ')}: the sample text does not fit its box` : '';
+  fit.textContent = over.length ? `${over.join(', ')}: the text does not fit its box` : '';
   place();
 }
 function place() {
