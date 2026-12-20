@@ -123,11 +123,9 @@ function right(o) {
   const check = (label, key) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: l[key], onchange: e => change(() => { l[key] = e.target.checked; }, true) }), label);
   const pick = (label, key, list) => { const s = h('select', { onchange: e => change(() => { l[key] = typeof l[key] === 'number' ? Number(e.target.value) : e.target.value; }) }, screens(l[key], list).map(([v, t]) => h('option', { value: String(v) }, t))); s.value = String(l[key]); return h('label', {}, label, s); };
   const seg = (key, list) => h('div', { class: 'seg' }, list.map(([v, t]) => h('button', { 'aria-pressed': String(l[key] === v), onclick: () => change(() => { l[key] = v; }, true) }, t)));
-  const bibles = [['', layer === 0 ? 'Primary (Settings)' : layer === 1 ? 'Secondary (Settings)' : layer === 8 ? 'Third (Settings)' : layer === 10 ? 'Fourth (Settings)' : 'Same as the text'], ...S.lists.bibles.map(b => [b, b])];
   return h('div', { class: 'scroll' },
     h('h2', {}, LAYERS[layer]),
     h('div', { class: 'stack' },
-      (layer < 4 || layer > 7) && pick('Translation', 'bible', bibles),
       layer === 7 && [h('p', { style: 'color:var(--dim);font-size:13px' }, 'Shows which time a slide is sung, when the same words repeat in a row.'), check('Show total (2/3)', 'total')],
       layer === 6 && [
         check('Show on this output', 'visible'),

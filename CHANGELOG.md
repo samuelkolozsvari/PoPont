@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (December 2026)
+
+Changed:
+- The Bible translation can only be chosen in the settings. The per-layer Translation picker in the editor is gone, and outputs no longer keep their own translation.
+
 ## 0.2.0 (December 2026)
 
 New:

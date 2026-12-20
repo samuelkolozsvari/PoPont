@@ -203,23 +203,21 @@ impl App {
             }
             Some(Cue::Verse(key)) => {
                 let verse = |b: Option<&Bible>| b.and_then(|b| self.store.verse(&b.id, *key)).unwrap_or_default();
-                let chosen = |i: usize| self.bible(&out.layers[i].bible);
-                let primary = chosen(PRIMARY).or(self.bible(&self.settings.primary_bible)).or(self.bibles.first());
-                let secondary = chosen(SECONDARY).or(self.bible(&self.settings.secondary_bible));
+                // Translations come only from the settings, never from an output's layers.
+                let primary = self.bible(&self.settings.primary_bible).or(self.bibles.first());
+                let secondary = self.bible(&self.settings.secondary_bible);
                 t[PRIMARY] = verse(primary);
                 t[SECONDARY] = verse(secondary);
-                // Without its own translation a reference follows the text above it.
-                for (layer, bible) in [(REF1, chosen(REF1).or(primary)), (REF2, chosen(REF2).or(secondary))] {
+                for (layer, bible) in [(REF1, primary), (REF2, secondary)] {
                     if !verse(bible).is_empty() {
                         t[layer] = self.reference(bible, *key);
                     }
                 }
-                // Only the translations added in the settings fill their layers.
                 for (n, id) in self.settings.more_bibles.iter().take(MORE).enumerate() {
-                    let bible = chosen(THIRD + 2 * n).or(self.bible(id));
+                    let bible = self.bible(id);
                     t[THIRD + 2 * n] = verse(bible);
-                    if !verse(chosen(REF3 + 2 * n).or(bible)).is_empty() {
-                        t[REF3 + 2 * n] = self.reference(chosen(REF3 + 2 * n).or(bible), *key);
+                    if !verse(bible).is_empty() {
+                        t[REF3 + 2 * n] = self.reference(bible, *key);
                     }
                 }
             }
@@ -356,12 +354,7 @@ impl App {
     fn add_bibles(&mut self, bibles: Vec<Bible>) -> Result<()> {
         self.store.put_bibles(&bibles)?;
         self.bibles = self.store.bibles()?;
-        for o in &mut self.outputs {
-            if let Some(b) = bibles.first() && o.layers[PRIMARY].bible.is_empty() {
-                o.layers[PRIMARY].bible = b.id.clone();
-            }
-        }
-        self.store.set("outputs", &self.outputs)
+        Ok(())
     }
 
     fn import(&mut self, kind: &str, paths: &[PathBuf], replace: bool, effect: &mut Effect) -> Result<String> {
@@ -523,9 +516,6 @@ impl App {
         let id = self.outputs.iter().map(|o| o.id).max().unwrap_or(0) + 1;
         let name = (1..).map(|n| format!("Stage {n}")).find(|n| self.outputs.iter().all(|o| o.name != *n)).unwrap();
         let mut o = Output::stage(id, &name);
-        if let Some(b) = self.bibles.first() {
-            o.layers[PRIMARY].bible = b.id.clone();
-        }
         let mut outputs = self.outputs.clone();
         outputs.push(o);
         self.set_outputs(outputs)?;
@@ -839,9 +829,10 @@ mod tests {
         let a = &mut t.0;
         a.run(Cmd::Import { kind: "bible".into(), paths: vec![fixture("AAHun.xml"), fixture("KJVtest.xml")], replace: true }).unwrap();
         let mut outputs = a.outputs.clone();
-        assert_eq!(outputs[0].layers[PRIMARY].bible, "AAHun");
-        outputs[0].layers[SECONDARY].bible = "KJVtest".into();
-        a.run(Cmd::SetOutputs { outputs }).unwrap();
+        let mut settings = a.settings.clone();
+        settings.primary_bible = "AAHun".into();
+        settings.secondary_bible = "KJVtest".into();
+        a.run(Cmd::SetSettings { settings }).unwrap();
         for q in ["Jn 3:16", "János 3:16", "john 3 16", "jános 3,16-18"] {
             let r = a.run(Cmd::Scripture { q: q.into(), deep: false }).unwrap().0;
             assert_eq!((r["label"].as_str(), r["hit"].as_i64()), (Some("János 3"), Some(15)), "{q}");
