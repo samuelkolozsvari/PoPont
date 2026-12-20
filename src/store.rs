@@ -177,6 +177,7 @@ mod tests {
         assert_eq!(s.neighbour(&bible.id, 0, 2, false), None);
         assert_eq!(s.get::<Vec<String>>("schedule").unwrap(), ["C"]);
         assert_eq!(std::fs::read_dir(dir.join("backups")).unwrap().count(), 1);
+        drop(s); // Windows will not delete a folder with an open database
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
