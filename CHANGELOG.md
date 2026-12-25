@@ -7,6 +7,7 @@ New:
 - Every extra preview on the desk can be removed, not only the last one. The × appears when you point at the preview.
 - Lyrics page: drag the line between the schedule and the song list to give either one more room. Double-click it to reset.
 - On the last slide of a song, the "Next lyrics" layer shows "NEXT:" and the title of the next song in the schedule. `/status_next` in Companion says the same.
+- Song editor: Instrumental adds a slide without words. The normal outputs are hidden while it is on air, as with Clear, and the Stage Displays already show the coming slide. Lines written under it are a comment that only the operator sees.
 - Join lines: when the joined text does not fit its box, it gets smaller until it does.
 
 Changed:

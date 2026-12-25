@@ -12,9 +12,11 @@ pub enum Kind {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Cue {
-    /// `next`: the words of the next slide, None on the last one.
+    /// `next`: the next slide, None on the last one.
+    /// `instrumental`: hidden on the normal outputs; `text` is empty, the comment stays in the app.
+    /// `coming`: during an instrumental, the next slide with words. The Stage Displays already show it.
     /// `again`: which time this slide is sung, and how many times, when identical slides follow each other.
-    Slide { title: String, i: usize, text: String, next: Option<String>, again: Option<(usize, usize)> },
+    Slide { title: String, i: usize, text: String, instrumental: bool, coming: Option<Box<Cue>>, next: Option<Block>, again: Option<(usize, usize)> },
     Verse(VerseKey),
 }
 
@@ -35,6 +37,8 @@ pub struct Live {
     /// The list that next and previous move through.
     pub active: Kind,
     pub program: Option<Cue>,
+    /// What was on air before an instrumental: the normal outputs fade it out, as Clear does.
+    pub fading: Option<Cue>,
     /// Blanks the normal outputs, never the Stage Displays.
     pub cleared: bool,
 }
@@ -52,18 +56,28 @@ impl Live {
         let mut start = 0;
         while start < slides.len() {
             let words = slides[start].text.trim();
-            let end = start + slides[start..].iter().take_while(|b| !words.is_empty() && b.text.trim() == words).count().max(1);
+            let end = start + slides[start..].iter().take_while(|b| !words.is_empty() && !b.instrumental() && b.text.trim() == words).count().max(1);
             again.extend((start..end).map(|k| (end - start > 1).then_some((k - start + 1, end - start))));
             start = end;
         }
         let cue = |(i, b): (usize, &Block)| Cue::Slide {
             title: title.into(),
             i,
-            text: b.text.clone(),
-            next: slides.get(i + 1).map(|b| b.text.clone()),
+            text: if b.instrumental() { String::new() } else { b.text.clone() },
+            instrumental: b.instrumental(),
+            coming: None,
+            next: slides.get(i + 1).cloned(),
             again: again[i],
         };
-        slides.iter().enumerate().map(cue).collect()
+        let mut cues: Vec<Cue> = slides.iter().enumerate().map(cue).collect();
+        let mut words = None;
+        for c in cues.iter_mut().rev() {
+            match c {
+                Cue::Slide { instrumental: true, coming, .. } => *coming = words.clone(),
+                c => words = Some(Box::new(c.clone())),
+            }
+        }
+        cues
     }
 
     pub fn load_song(&mut self, title: &str, slides: Vec<Block>) {
@@ -118,7 +132,11 @@ impl Live {
         let deck = self.deck();
         let Some(cue) = deck.cues.get(i).cloned() else { return };
         deck.shown = Some(i);
-        self.program = Some(cue);
+        let instrumental = |c: &Option<Cue>| matches!(c, Some(Cue::Slide { instrumental: true, .. }));
+        let before = self.program.replace(cue);
+        if instrumental(&self.program) && !instrumental(&before) {
+            self.fading = before;
+        }
     }
 
     pub fn on_air(&self, deck: &Deck) -> Option<usize> {
@@ -142,7 +160,7 @@ mod tests {
     fn air(l: &Live) -> String {
         match &l.program {
             None => "-".into(),
-            Some(Cue::Slide { title, text, next, .. }) => format!("{title}/{text}/{}", next.as_deref().unwrap_or_default()),
+            Some(Cue::Slide { title, text, next, .. }) => format!("{title}/{text}/{}", next.as_ref().map_or("", |b| &b.text)),
             Some(Cue::Verse((b, c, v))) => format!("{b} {c}:{v}"),
         }
     }

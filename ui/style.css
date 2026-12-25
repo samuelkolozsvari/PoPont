@@ -187,6 +187,7 @@ body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :i
 .cue .ref { color: var(--accent); }
 .cue .words { grid-column: 2; min-width: 0; font-size: var(--t-cue); line-height: 24px; white-space: pre-line; overflow-wrap: anywhere; }
 .cue .row:not(:has(.num)) { grid-template-columns: minmax(0, 1fr) auto; }
+.cue .words.comment { color: var(--dim); font-style: italic; }
 .cue .row:not(:has(.num)) > :is(.ref, .words) { grid-column: 1; }
 .cue .tools { grid-area: 1 / 3; }
 .cue .row.hit:not(.live) { background: var(--selected); }

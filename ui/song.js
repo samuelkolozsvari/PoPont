@@ -1,7 +1,7 @@
 import { call } from './bridge.js';
 import { h, openDialog, attempt, ask, toast } from './dom.js';
 
-const PARTS = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Ending'];
+const PARTS = ['Verse', 'Chorus', 'Bridge', 'Pre-Chorus', 'Ending', 'Instrumental'];
 
 /** Opens the editor. An empty title starts a new song. */
 export async function editSong(title) {
@@ -17,12 +17,15 @@ export async function editSong(title) {
   async function preview() {
     const blocks = await call('split_song', { text: text.value });
     slides.replaceChildren(...blocks.map((b, i) => h('div', { class: 'row' }, h('span', { class: 'num' }, i + 1),
-      h('span', { class: 'tag', 'data-t': /^[vcbp]\d/.test(b.tag) && b.tag[0] }, b.label), h('span', { class: 'words' }, b.text))));
+      h('span', { class: 'tag', 'data-t': /^[vcbp]\d/.test(b.tag) && b.tag[0] }, b.label), h('span', { class: 'words' + (b.comment ? ' comment' : '') }, b.text))));
   }
   function insert(part) {
     const { selectionStart: at, value } = text, head = value.slice(0, at);
-    const n = part === 'Verse' ? (value.match(/^verse\b/gim)?.length ?? 0) + 1 : '';
+    const n = part === 'Verse' || part === 'Instrumental' ? (value.match(new RegExp(`^${part}\\b`, 'gim'))?.length ?? 0) + 1 : '';
     text.setRangeText(`${!head || /\n\s*\n$/.test(head) ? '' : head.endsWith('\n') ? '\n' : '\n\n'}${part}${n && ' ' + n}\n`, at, text.selectionEnd, 'end');
+    // An empty line after it: the lyrics that follow must not become its comment.
+    const end = text.selectionStart, tail = text.value.slice(end);
+    if (part === 'Instrumental' && tail.trim()) text.setRangeText('\n'.repeat(Math.max(0, 2 - /^\n*/.exec(tail)[0].length)), end, end, 'start');
     text.focus();
     preview();
   }

@@ -119,7 +119,7 @@ pub fn parse_reference(s: &str) -> Option<(String, u16, Option<u16>)> {
     Some((c[1].to_string(), c[2].parse().ok()?, c.get(3).and_then(|v| v.as_str().parse().ok())))
 }
 
-const NAMES: &str = r"pre-?\s?chorus|chorus|refr[eé]n|verse|vers|bridge|ending";
+const NAMES: &str = r"pre-?\s?chorus|chorus|refr[eé]n|verse|vers|bridge|ending|instrumental";
 
 fn letter(name: &str) -> char {
     match fold(name).as_str() {
@@ -127,6 +127,7 @@ fn letter(name: &str) -> char {
         n if n.starts_with('c') || n.starts_with('r') => 'c',
         n if n.starts_with('b') => 'b',
         n if n.starts_with('e') => 'e',
+        n if n.starts_with('i') => 'i',
         _ => 'v',
     }
 }
@@ -135,7 +136,7 @@ fn letter(name: &str) -> char {
 /// A lyric that merely starts with such a word is not a header.
 pub fn header(line: &str) -> Option<String> {
     static RE: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(&format!(r"(?i)^\W*?(?:({NAMES})(?:\s*(\d+)\s*([a-z])?|\s+([a-z]))?|([vcbpe])\s?(\d+)([a-z])?)\W*$")).unwrap()
+        Regex::new(&format!(r"(?i)^\W*?(?:({NAMES})(?:\s*(\d+)\s*([a-z])?|\s+([a-z]))?|([vcbpei])\s?(\d+)([a-z])?)\W*$")).unwrap()
     });
     let line = line.trim();
     if let Some(c) = RE.captures(line) {
@@ -151,7 +152,7 @@ pub fn header(line: &str) -> Option<String> {
 
 /// "v1a" -> "Verse 1a"
 pub fn label(tag: &str) -> String {
-    static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([vcbpe])(\d+)([a-z]*)$").unwrap());
+    static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([vcbpei])(\d+)([a-z]*)$").unwrap());
     let Some(c) = RE.captures(tag) else {
         let mut c = tag.chars();
         return c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
@@ -161,6 +162,7 @@ pub fn label(tag: &str) -> String {
         "c" => "Chorus",
         "b" => "Bridge",
         "p" => "Pre-Chorus",
+        "i" => "Instrumental",
         _ => "Ending",
     };
     format!("{name} {}{}", &c[2], &c[3])
@@ -193,7 +195,8 @@ pub fn from_editor(text: &str) -> Vec<Block> {
         } else {
             (None, chunk.to_string())
         };
-        if body.is_empty() {
+        let instrumental = tag.as_ref().is_some_and(|t| Block { tag: t.clone(), text: String::new() }.instrumental());
+        if body.is_empty() && !instrumental {
             waiting = tag;
         } else {
             parts.push((tag.or(waiting.take()), body));
@@ -229,7 +232,9 @@ pub fn paginate(text: &str) -> Vec<Block> {
             out.push(Block { tag: tag.clone(), text: std::mem::take(&mut lines).join("\n") });
         }
         if let Some(h) = head {
-            tag = h;
+            let part = Block { tag: h, text: String::new() };
+            // What follows it in an imported song may be sung, so it does not become a comment.
+            if part.instrumental() { out.push(part) } else { tag = part.tag }
         } else if !line.is_empty() {
             lines.push(line);
             if lines.len() == 2 {
@@ -270,6 +275,20 @@ mod tests {
     #[test]
     fn untagged_blocks_get_free_verse_numbers() {
         assert_eq!(from_editor("egy\n \nVerse 1\nkettő\n\nhárom"), [b("v2", "egy"), b("v1", "kettő"), b("v3", "három")]);
+    }
+
+    #[test]
+    fn instrumental_parts() {
+        let text = "Verse 1\nIsten\n\nInstrumental 1\n\nInstrumental: 4 ütem\ngitár\n\n[Instrumental]\n\nutána";
+        let blocks = [b("v1", "Isten"), b("i1", ""), b("i1", "4 ütem\ngitár"), b("i1", ""), b("v2", "utána")];
+        assert_eq!(from_editor(text), blocks);
+        assert_eq!(from_editor(&to_editor(&blocks)), blocks);
+        assert_eq!(label("i2"), "Instrumental 2");
+        assert_eq!(from_editor("Instrumental zene szól"), [b("v1", "Instrumental zene szól")]);
+        assert_eq!(paginate("Verse 2\na\nInstrumental\nb"), [b("v2", "a"), b("i1", ""), b("v2", "b")]);
+        for (tag, is) in [("i1", true), ("i2a", true), ("intro", false), ("v1", false), ("i", false)] {
+            assert_eq!(b(tag, "").instrumental(), is, "{tag}");
+        }
     }
 
     #[test]

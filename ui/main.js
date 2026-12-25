@@ -195,7 +195,7 @@ function drawSlides() {
     $('#song-title').textContent = song.title || 'Slides';
     $('#slide-tools').replaceChildren(...(song.title ? [iconButton('pencil', keys('Edit song (⌘E)'), () => editSong(S.live.song.title))] : []));
     list.replaceChildren(...(song.slides.length ? song.slides.map((s, i) => h('div', { class: 'row', onclick: () => attempt(() => call('pick', { i })) },
-      h('span', { class: 'num' }, i + 1), h('span', { class: 'tag', 'data-t': /^[vcbp]\d/.test(s.tag) && s.tag[0] }, s.label), h('span', { class: 'words' }, s.text)))
+      h('span', { class: 'num' }, i + 1), h('span', { class: 'tag', 'data-t': /^[vcbp]\d/.test(s.tag) && s.tag[0] }, s.label), h('span', { class: 'words' + (s.comment ? ' comment' : '') }, s.text)))
       : [h('div', { class: 'empty' }, h('b', {}, 'No song open'), 'Pick a song, then click a slide to show it.')]));
     list.scrollTop = 0;
   }
@@ -362,14 +362,14 @@ function drawDesk() {
     m.shows = out.id;
     const live = !!L.onAir && !out.cleared;
     m.el.classList.toggle('on', live);
-    m.dot.title = live ? 'On air' : out.cleared ? 'Cleared' : 'Off air';
+    m.dot.title = live ? 'On air' : L.cleared ? 'Cleared' : L.onAir ? 'Instrumental' : 'Off air';
     m.dot.setAttribute('aria-label', m.dot.title);
     m.pick.replaceChildren(...L.outputs.map(o => h('option', { value: o.id, selected: o.id === out.id }, o.config.name)));
     m.host.style.aspectRatio = `${out.config.w} / ${out.config.h}`;
     m.el.style.setProperty('--ratio', out.config.w / out.config.h);
     m.stage.set(out.config, out.program, out.cleared, L.fade);
     const over = m.stage.overflowing();
-    m.label.textContent = out.cleared ? 'Cleared' : over.length ? 'Text too long' : '';
+    m.label.textContent = out.cleared ? (L.cleared ? 'Cleared' : 'Instrumental') : over.length ? 'Text too long' : '';
     m.label.title = over.length ? `${over.join(', ')}: the text does not fit its box` : '';
     m.label.classList.toggle('warn', !out.cleared && over.length > 0);
   });

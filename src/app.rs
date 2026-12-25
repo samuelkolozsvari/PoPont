@@ -88,7 +88,7 @@ pub const ADDRESSES: [(&str, &[(&str, &str)]); 5] = [
         ("/status_song", "Title or reference on air"),
         ("/status_slide", "Slide on air, for example 2/4"),
         ("/status_text", "Words on air"),
-        ("/status_next", "Words of the next slide, or NEXT: and the title of the next song"),
+        ("/status_next", "Words of the next slide, INSTRUMENTAL, or NEXT: and the title of the next song"),
         ("/status_repeat", "Which time a repeated slide is sung, for example 2/3"),
         ("/status_schedule/N", "Title of song N in the schedule"),
         ("/status_note/N", "Note under song N in the schedule"),
@@ -194,9 +194,11 @@ impl App {
         let mut t: [String; LAYERS] = Default::default();
         match cue {
             None => {}
+            Some(Cue::Slide { instrumental: true, .. }) if !out.stage => return self.texts(out, self.live.fading.as_ref()),
+            Some(Cue::Slide { coming: Some(slide), .. }) => return self.texts(out, Some(slide)),
             Some(Cue::Slide { text, again, .. }) => {
                 t[LYRICS] = text.clone();
-                t[NEXT] = self.up_next();
+                t[NEXT] = self.up_next(cue, out.stage);
                 if let Some((n, of)) = again {
                     t[REPEAT] = if out.layers[REPEAT].total { format!("{n}/{of}") } else { n.to_string() };
                 }
@@ -225,11 +227,11 @@ impl App {
         t
     }
 
-    /// The words of the next slide. On the last slide of a song, NEXT: and the title of the next song in the schedule.
-    fn up_next(&self) -> String {
-        let Some(Cue::Slide { title, next, .. }) = &self.live.program else { return String::new() };
-        if let Some(words) = next {
-            return words.clone();
+    /// The words of the slide after `cue`. An instrumental one is announced on the Stage Displays only. On the last slide of a song, NEXT: and the title of the next song in the schedule.
+    fn up_next(&self, cue: Option<&Cue>, stage: bool) -> String {
+        let Some(Cue::Slide { title, next, .. }) = cue else { return String::new() };
+        if let Some(slide) = next {
+            return if !slide.instrumental() { slide.text.clone() } else if stage { "INSTRUMENTAL".into() } else { String::new() };
         }
         // A song that was opened outside the schedule has no next one.
         let Some(row) = self.row else { return String::new() };
@@ -250,15 +252,16 @@ impl App {
     pub fn snapshot(&mut self) -> Value {
         self.rev += 1;
         let l = &self.live;
+        let instrumental = matches!(l.program, Some(Cue::Slide { instrumental: true, .. }));
         let outputs: Vec<Value> = self
             .outputs
             .iter()
             .map(|o| {
-                let cleared = l.cleared && !o.stage;
+                let cleared = (l.cleared || instrumental) && !o.stage;
                 json!({ "id": o.id, "program": self.texts(o, l.program.as_ref()), "cleared": cleared, "closed": self.stage_closed.contains(&o.id), "editing": self.editing == Some(o.id), "config": o })
             })
             .collect();
-        let slides: Vec<Value> = l.song.slides.iter().map(|b| json!({ "tag": b.tag, "label": text::label(&b.tag), "text": b.text })).collect();
+        let slides: Vec<Value> = l.song.slides.iter().map(|b| json!({ "tag": b.tag, "label": text::label(&b.tag), "text": b.text, "comment": b.instrumental() })).collect();
         json!({
             "rev": self.rev, "cleared": l.cleared, "active": l.active, "fade": self.settings.clear_fade,
             "onAir": self.title_on_air(),
@@ -661,7 +664,7 @@ impl App {
                 effect = Effect::default();
             }
             Cmd::SplitSong { text } => {
-                value = text::from_editor(&text).iter().map(|b| json!({ "tag": b.tag, "label": text::label(&b.tag), "text": b.text })).collect();
+                value = text::from_editor(&text).iter().map(|b| json!({ "tag": b.tag, "label": text::label(&b.tag), "text": b.text, "comment": b.instrumental() })).collect();
                 effect = Effect::default();
             }
             Cmd::SaveSong { old, title, order, text, replace } => {
@@ -740,7 +743,7 @@ impl App {
                 Some(Cue::Slide { again: Some((n, of)), .. }) => format!("{n}/{of}"),
                 _ => String::new(),
             }),
-            ("status_next", None) => return read(self.up_next()),
+            ("status_next", None) => return read(self.up_next(self.live.program.as_ref(), true)),
             ("status_note", Some(n)) => return read(self.notes.get(number(n)?).cloned().unwrap_or_default()),
             ("status_schedule", Some(n)) => return read(self.schedule.get(number(n)?).cloned().unwrap_or_default()),
             ("next", None) => Cmd::Next,
@@ -883,6 +886,54 @@ mod tests {
         a.run(Cmd::LoadSong { title: "Külön".into(), row: None }).unwrap();
         a.http("/next");
         assert_eq!(next(a), "", "a song outside the schedule");
+    }
+
+    #[test]
+    fn an_instrumental_slide_is_for_the_stage_only() {
+        let mut t = app("instrumental");
+        let a = &mut t.0;
+        save(a, "Dal", "Verse 1\negy\n\nInstrumental 1\ntitkos 4 ütem\n\nVerse 2\nkettő\n\nInstrumental 2\ntitkos vég").unwrap();
+        save(a, "Más", "szavak").unwrap();
+        a.run(Cmd::SetSchedule { titles: vec!["Dal".into(), "Más".into()], notes: vec![], row: None }).unwrap();
+        a.run(Cmd::AddStage).unwrap();
+        a.http("/song/1");
+        // Of the normal output and the Stage Display: hidden or not, the words, and the next words.
+        let seen = |a: &mut App| {
+            let s = a.snapshot();
+            assert!(!s["outputs"].to_string().contains("titkos"), "a comment never reaches an output");
+            assert!(!a.http("/status_text").unwrap().0.contains("titkos") && !a.http("/status_next").unwrap().0.contains("titkos"));
+            [0, 1].map(|n| {
+                let o = &s["outputs"][n];
+                format!("{}|{}|{}", if o["cleared"] == true { "hidden" } else { "shown" }, o["program"][LYRICS].as_str().unwrap(), o["program"][NEXT].as_str().unwrap())
+            })
+        };
+        a.http("/next");
+        assert_eq!(seen(a), ["shown|egy|", "shown|egy|INSTRUMENTAL"]);
+        a.http("/next");
+        assert_eq!(seen(a), ["hidden|egy|", "shown|kettő|INSTRUMENTAL"]);
+        assert_eq!((a.http("/status_slide").unwrap().0.as_str(), a.http("/status_clear").unwrap().0.as_str()), ("2/4", "0"));
+        assert_eq!(a.snapshot()["song"]["slides"][1]["text"], "titkos 4 ütem", "the operator sees the comment");
+        a.http("/next");
+        assert_eq!(seen(a), ["shown|kettő|", "shown|kettő|INSTRUMENTAL"]);
+        a.http("/next");
+        assert_eq!(seen(a), ["hidden|kettő|", "shown||NEXT: Más"]);
+        a.http("/next_song");
+        a.http("/next");
+        assert_eq!(seen(a), ["shown|szavak|", "shown|szavak|"]);
+        // Several in a row, before a repeated slide: the stage shows the first one with words, its counter included.
+        save(a, "Sor", "Instrumental 1\n\nInstrumental 2\n\nVerse 1\nx\n\nVerse 2\nx\n\nVerse 3\ny").unwrap();
+        a.run(Cmd::LoadSong { title: "Sor".into(), row: None }).unwrap();
+        for i in [0, 1] {
+            a.run(Cmd::Pick { i }).unwrap();
+            assert_eq!(seen(a), ["hidden|szavak|", "shown|x|x"]);
+            assert_eq!(a.snapshot()["outputs"][1]["program"][REPEAT], "1/2");
+        }
+        a.http("/next");
+        assert_eq!(seen(a), ["shown|x|x", "shown|x|x"], "nothing moves on the stage when the singing starts");
+        // A library file keeps it, with and without a comment.
+        save(a, "Üres", "Instrumental 1\n\nVerse 1\na\n\nInstrumental 2\nx").unwrap();
+        let file = crate::import::write_library(&a.songs, &[]);
+        assert_eq!(crate::import::library(&file).unwrap().songs, a.songs);
     }
 
     #[test]

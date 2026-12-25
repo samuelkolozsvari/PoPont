@@ -6,6 +6,13 @@ pub struct Block {
     pub text: String,
 }
 
+impl Block {
+    /// A slide without words. Its text is a comment for the operator and must never reach an output.
+    pub fn instrumental(&self) -> bool {
+        self.tag.strip_prefix('i').is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()))
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Song {
     pub title: String,
