@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.7 (December 2026)
 
 New:
 - A cleaner look on every page, dark and light: panels from edge to edge with thin lines between them, underlined tabs, and the on-air title in the middle of the top bar.
