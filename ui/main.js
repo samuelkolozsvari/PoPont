@@ -310,10 +310,10 @@ $('#search-bible').addEventListener('change', async e => {
 /** Up to three previews to watch, one at first; each shows any output, Stage Displays included, and remembers the choice. */
 let shown = Math.min(3, Math.max(1, Number(localStorage.getItem('monitors')) || 1));
 const monitors = [0, 1, 2].map(n => {
-  const key = `monitor${n}`, m = { id: Number(localStorage.getItem(key)), label: h('b'), host: h('div'), fit: h('div', { class: 'fit' }) };
+  const key = `monitor${n}`, m = { id: Number(localStorage.getItem(key)), dot: h('i', { class: 'air', role: 'img' }), label: h('span'), host: h('div') };
   m.pick = h('select', { 'aria-label': `Output shown on screen ${n + 1}`, onchange: e => { m.id = Number(e.target.value); localStorage.setItem(key, m.id); drawDesk(); } });
-  m.remove = iconButton('x', 'Remove this preview', () => setShown(shown - 1));
-  m.el = h('div', { class: 'monitor' }, h('header', {}, m.label, m.pick, m.remove), m.host, m.fit);
+  m.remove = iconButton('x', 'Remove this preview', () => removePreview(n));
+  m.el = h('div', { class: 'monitor' }, h('header', {}, m.dot, m.pick, m.label, m.remove), m.host);
   m.stage = new Stage(m.host);
   $('#monitors').append(m.el);
   return m;
@@ -321,10 +321,17 @@ const monitors = [0, 1, 2].map(n => {
 const addPreview = iconButton('plus', 'Add a preview', () => setShown(shown + 1));
 addPreview.classList.add('add-preview');
 $('#monitors').append(addPreview);
+/** The previews after the removed one move up, with what they show. */
+function removePreview(n) {
+  for (let i = n; i < shown - 1; i++) { monitors[i].id = monitors[i + 1].shows; localStorage.setItem(`monitor${i}`, monitors[i].id); }
+  monitors[shown - 1].id = 0;
+  localStorage.removeItem(`monitor${shown - 1}`);
+  setShown(shown - 1);
+}
 function setShown(n) {
   shown = n;
   localStorage.setItem('monitors', n);
-  monitors.forEach((m, i) => { m.el.hidden = i >= shown; m.remove.hidden = !(i > 0 && i === shown - 1); });
+  monitors.forEach((m, i) => { m.el.hidden = i >= shown; m.remove.hidden = !i; });
   addPreview.hidden = shown >= 3;
   $('#monitors').style.setProperty('--n', shown);
   if (S.live.rev) drawDesk();
@@ -346,26 +353,29 @@ function drawDesk() {
   if (!L.rev) return;
   const normal = L.outputs.filter(o => !o.config.stage), displays = L.outputs.filter(o => o.config.stage);
   const on = !!L.onAir && !L.cleared;
-  // Until one is chosen: the first screen shows the audience, the second the stage.
+  // Until one is chosen: the first screen shows the audience, the second the stage, and none repeats another.
   const audience = normal.find(o => o.config.target.kind !== 'off') ?? normal[0];
-  const second = displays[0] ?? normal.find(o => o !== audience) ?? audience;
-  const fallback = [audience, second, normal.find(o => o !== audience && o !== second) ?? displays[1] ?? audience];
-  monitors.slice(0, shown).forEach((m, n) => {
-    const out = L.outputs.find(o => o.id === m.id) ?? fallback[n];
-    m.el.classList.toggle('on', !!L.onAir && !out.cleared);
-    m.label.textContent = out.cleared ? 'Cleared' : 'On air';
+  const order = [audience, displays[0], ...normal, ...displays].filter(Boolean), up = monitors.slice(0, shown);
+  const chosen = up.map(m => L.outputs.find(o => o.id === m.id));
+  up.forEach((m, n) => {
+    const out = chosen[n] ??= order.find(o => !chosen.includes(o)) ?? audience;
+    m.shows = out.id;
+    const live = !!L.onAir && !out.cleared;
+    m.el.classList.toggle('on', live);
+    m.dot.title = live ? 'On air' : out.cleared ? 'Cleared' : 'Off air';
+    m.dot.setAttribute('aria-label', m.dot.title);
     m.pick.replaceChildren(...L.outputs.map(o => h('option', { value: o.id, selected: o.id === out.id }, o.config.name)));
     m.host.style.aspectRatio = `${out.config.w} / ${out.config.h}`;
-    m.host.style.setProperty('--ratio', out.config.w / out.config.h);
+    m.el.style.setProperty('--ratio', out.config.w / out.config.h);
     m.stage.set(out.config, out.program, out.cleared, L.fade);
     const over = m.stage.overflowing();
-    m.fit.textContent = over.length ? `${over.join(', ')}: the text does not fit its box` : '';
+    m.label.textContent = out.cleared ? 'Cleared' : over.length ? 'Text too long' : '';
+    m.label.title = over.length ? `${over.join(', ')}: the text does not fit its box` : '';
+    m.label.classList.toggle('warn', !out.cleared && over.length > 0);
   });
   T.clear.textContent = L.cleared ? 'Show again' : 'Clear';
   T.clear.classList.toggle('cleared', L.cleared);
   T.clear.setAttribute('aria-pressed', L.cleared);
-  const next = L.onAirSong && L.song.live !== null ? L.song.slides[L.song.live + 1] : null;
-  $('#upnext').replaceChildren(...(next ? [h('b', {}, 'Next'), next.text] : []));
   $('#onair').classList.toggle('on', on);
   $('#onair span').textContent = L.onAir ? (L.cleared ? `Cleared · ${L.onAir}` : L.onAir) : 'Off air';
   $('#chips').replaceChildren(...normal.filter(isOpen).map(o => h('span', { class: 'chip' + (bad(o.config.name) ? ' bad' : '') }, o.config.name)));

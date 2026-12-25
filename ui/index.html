@@ -6,14 +6,18 @@
 <link rel="stylesheet" href="style.css">
 <body data-mode="lyrics">
 <header id="top">
-  <span class="mark" aria-hidden="true"></span>
-  <nav id="modes" aria-label="Workspace">
-    <button data-mode="lyrics">Lyrics</button><button data-mode="scripture">Scripture</button><button data-mode="outputs">Outputs</button>
-  </nav>
+  <div>
+    <span class="mark" aria-hidden="true"></span>
+    <nav id="modes" aria-label="Workspace">
+      <button data-mode="lyrics">Lyrics</button><button data-mode="scripture">Scripture</button><button data-mode="outputs">Outputs</button>
+    </nav>
+  </div>
   <button id="onair" title="Go to what is on air"><i></i><span></span></button>
-  <div id="chips"></div>
-  <button id="api" class="quiet"></button>
-  <span id="gear"></span>
+  <div>
+    <div id="chips"></div>
+    <button id="api" class="quiet"></button>
+    <span id="gear"></span>
+  </div>
 </header>
 <div id="problems" role="alert"></div>
 <main>
@@ -41,7 +45,6 @@
   <section id="desk" class="pane" aria-label="On air">
     <div id="topbar"></div>
     <div id="monitors"></div>
-    <div id="upnext"></div>
     <div id="transport"></div>
   </section>
   <section id="workspace" aria-label="Outputs"></section>

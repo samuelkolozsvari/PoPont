@@ -187,8 +187,7 @@ function middle() {
   stage = new Stage(host);
   new ResizeObserver(place).observe(host);
   return h('div', { class: 'editor' },
-    h('header', {}, h('div', { class: 'seg' }, [['lyrics', 'Lyrics'], ['scripture', 'Scripture']].map(([k, t]) => h('button', { 'aria-pressed': String(sample === k), onclick: () => { sample = k; if (!SHOWN[k].includes(layer)) layer = SHOWN[k][0]; render(); } }, t))),
-      h('span', { style: 'color:var(--dim)' }, 'Drag to move'), back),
+    h('header', {}, h('div', { class: 'seg' }, [['lyrics', 'Lyrics'], ['scripture', 'Scripture']].map(([k, t]) => h('button', { 'aria-pressed': String(sample === k), onclick: () => { sample = k; if (!SHOWN[k].includes(layer)) layer = SHOWN[k][0]; render(); } }, t))), back),
     h('div', { class: 'board' }, paper, host, boxes), fit);
 }
 function draw() {
