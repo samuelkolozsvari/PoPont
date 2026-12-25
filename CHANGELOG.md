@@ -5,8 +5,12 @@
 New:
 - A cleaner look on every page, dark and light: panels from edge to edge with thin lines between them, underlined tabs, and the on-air title in the middle of the top bar.
 - Every extra preview on the desk can be removed, not only the last one. The × appears when you point at the preview.
+- Lyrics page: drag the line between the schedule and the song list to give either one more room. Double-click it to reset.
+- On the last slide of a song, the "Next lyrics" layer shows "NEXT:" and the title of the next song in the schedule. `/status_next` in Companion says the same.
+- Join lines: when the joined text does not fit its box, it gets smaller until it does.
 
 Changed:
+- Saving the song that is on air changes its lines on the outputs at once, without clicking the slide again.
 - What is on air has a red bar and a soft tint instead of a red outline.
 - Desk: the previews are equally large, under each other, and as big as the window allows. The name of the output is above each one, with a red dot while it is on air.
 - Desk: a new preview shows an output that is not shown yet.

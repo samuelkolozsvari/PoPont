@@ -12,8 +12,9 @@ pub enum Kind {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Cue {
+    /// `next`: the words of the next slide, None on the last one.
     /// `again`: which time this slide is sung, and how many times, when identical slides follow each other.
-    Slide { title: String, i: usize, text: String, next: String, again: Option<(usize, usize)> },
+    Slide { title: String, i: usize, text: String, next: Option<String>, again: Option<(usize, usize)> },
     Verse(VerseKey),
 }
 
@@ -46,8 +47,7 @@ impl Live {
         }
     }
 
-    pub fn load_song(&mut self, title: &str, slides: Vec<Block>) {
-        self.active = Kind::Song;
+    fn cues(title: &str, slides: &[Block]) -> Vec<Cue> {
         let mut again = vec![];
         let mut start = 0;
         while start < slides.len() {
@@ -56,14 +56,19 @@ impl Live {
             again.extend((start..end).map(|k| (end - start > 1).then_some((k - start + 1, end - start))));
             start = end;
         }
-        let cues = slides.iter().enumerate().map(|(i, b)| Cue::Slide {
+        let cue = |(i, b): (usize, &Block)| Cue::Slide {
             title: title.into(),
             i,
             text: b.text.clone(),
-            next: slides.get(i + 1).map(|b| b.text.clone()).unwrap_or_default(),
+            next: slides.get(i + 1).map(|b| b.text.clone()),
             again: again[i],
-        });
-        let cues: Vec<Cue> = cues.collect();
+        };
+        slides.iter().enumerate().map(cue).collect()
+    }
+
+    pub fn load_song(&mut self, title: &str, slides: Vec<Block>) {
+        self.active = Kind::Song;
+        let cues = Self::cues(title, &slides);
         let kept = self.song.shown.filter(|&i| title == self.song.title && i < cues.len());
         // Coming back to the song that is still on air picks up where it was.
         let playing = match &self.program {
@@ -71,6 +76,17 @@ impl Live {
             _ => None,
         };
         self.song = Deck { title: title.into(), slides, cues, shown: kept.or(playing) };
+    }
+
+    /// The song on air was saved in the editor: its slide shows the new words at once.
+    /// `tag` is the part that was on air. When another part is in its place now, the words stay as they were.
+    pub fn edited(&mut self, title: &str, slides: &[Block], tag: Option<String>) {
+        let Some(Cue::Slide { title: old, i, .. }) = &mut self.program else { return };
+        *old = title.into();
+        let i = *i;
+        if tag.is_some() && slides.get(i).map(|b| &b.tag) == tag.as_ref() {
+            self.program = Some(Self::cues(title, slides).swap_remove(i));
+        }
     }
 
     pub fn pick_verse(&mut self, keys: &[VerseKey], i: usize) {
@@ -126,7 +142,7 @@ mod tests {
     fn air(l: &Live) -> String {
         match &l.program {
             None => "-".into(),
-            Some(Cue::Slide { title, text, next, .. }) => format!("{title}/{text}/{next}"),
+            Some(Cue::Slide { title, text, next, .. }) => format!("{title}/{text}/{}", next.as_deref().unwrap_or_default()),
             Some(Cue::Verse((b, c, v))) => format!("{b} {c}:{v}"),
         }
     }

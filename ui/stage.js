@@ -16,7 +16,7 @@ export class Stage {
       box.appendChild(document.createElement('div'));
       return box;
     });
-    new ResizeObserver(() => this.fit()).observe(host);
+    new ResizeObserver(() => { this.fit(); this.shrink(); }).observe(host); // nothing can be measured while the host is hidden
     const timer = setInterval(() => host.isConnected ? this.tick() : clearInterval(timer), 250);
   }
 
@@ -51,6 +51,7 @@ export class Stage {
         if (text.textContent !== t) text.textContent = t;
       }
     });
+    this.shrink();
     this.tick();
     this.fit();
   }
@@ -65,11 +66,28 @@ export class Stage {
     if (el.textContent !== t) el.textContent = t;
   }
 
+  /** Joined text that does not fit its box gets the largest size that does. Other text keeps its size. */
+  shrink() {
+    this.config?.layers.forEach((l, i) => {
+      if (!l.compact || !l.visible || i === CLOCK) return;
+      const set = px => { this.layers[i].style.fontSize = px + 'px'; return this.fits(i); };
+      if (set(l.size)) return;
+      let low = Math.min(8, l.size), high = l.size;
+      while (high - low > 1) {
+        const mid = (low + high) >> 1;
+        if (set(mid)) low = mid; else high = mid;
+      }
+      set(low);
+    });
+  }
+
+  fits(i) {
+    const box = this.layers[i], text = box.firstChild;
+    return !text.textContent || (text.offsetHeight <= box.offsetHeight + 2 && text.scrollWidth <= box.offsetWidth + 2);
+  }
+
   /** Names of the layers whose text does not fit into their box. */
   overflowing() {
-    return LAYERS.filter((_, i) => {
-      const box = this.layers[i], text = box.firstChild;
-      return box.style.display !== 'none' && text.textContent && (text.offsetHeight > box.offsetHeight + 2 || text.scrollWidth > box.offsetWidth + 2);
-    });
+    return LAYERS.filter((_, i) => this.layers[i].style.display !== 'none' && !this.fits(i));
   }
 }

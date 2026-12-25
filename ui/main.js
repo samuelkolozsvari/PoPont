@@ -443,9 +443,11 @@ $('#song-search').addEventListener('keydown', e => {
 
 // ---------------------------------------------------------------- resizable panels
 
-/** Drag the edge of the schedule, the song list or the on-air desk; the size is kept. Double-click resets it. */
-function grip(pane, side, name, min, max) {
-  const main = document.querySelector('main'), key = `width-${name}`, set = px => main.style.setProperty(`--w-${name}`, `${px}px`);
+/** Drag the edge of the schedule, the song list or the on-air desk; the size is kept. Double-click resets it.
+ *  `sized` is the panel whose size changes, when that is not the one with the handle. */
+function grip(pane, side, name, min, max, sized = pane) {
+  const tall = side === 'top' || side === 'bottom', at = tall ? 'clientY' : 'clientX';
+  const main = document.querySelector('main'), key = `${tall ? 'height' : 'width'}-${name}`, prop = `--${tall ? 'h' : 'w'}-${name}`, set = px => main.style.setProperty(prop, `${px}px`);
   const saved = Number(localStorage.getItem(key));
   if (saved) set(saved);
   const g = h('div', { class: `grip ${side}` });
@@ -453,19 +455,22 @@ function grip(pane, side, name, min, max) {
     e.preventDefault();
     g.setPointerCapture(e.pointerId);
     g.classList.add('drag');
-    const x0 = e.clientX, w0 = pane.getBoundingClientRect().width, limit = max();
-    const move = ev => { const w = Math.round(Math.min(limit, Math.max(min, w0 + (side === 'right' ? ev.clientX - x0 : x0 - ev.clientX)))); set(w); localStorage.setItem(key, w); };
+    const from = e[at], was = sized.getBoundingClientRect()[tall ? 'height' : 'width'], limit = max();
+    const move = ev => { const px = Math.round(Math.min(limit, Math.max(min, was + (side === 'left' ? from - ev[at] : ev[at] - from)))); set(px); localStorage.setItem(key, px); };
     const end = () => { g.classList.remove('drag'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', end); g.removeEventListener('pointercancel', end); };
     g.addEventListener('pointermove', move);
     g.addEventListener('pointerup', end);
     g.addEventListener('pointercancel', end);
   });
-  g.addEventListener('dblclick', () => { main.style.removeProperty(`--w-${name}`); localStorage.removeItem(key); });
+  g.addEventListener('dblclick', () => { main.style.removeProperty(prop); localStorage.removeItem(key); });
   pane.append(g);
 }
 const room = () => document.querySelector('main').clientWidth;
 grip($('#schedule'), 'right', 'sched', 180, () => room() / 3);
 grip($('#library'), 'right', 'sched', 180, () => room() / 3);
+const tallest = () => document.querySelector('main').clientHeight - 140;
+grip($('#schedule'), 'bottom', 'sched', 90, tallest);
+grip($('#library'), 'top', 'sched', 90, tallest, $('#schedule'));
 grip($('#desk'), 'left', 'desk', 292, () => room() * 0.6);
 
 // ---------------------------------------------------------------- keyboard

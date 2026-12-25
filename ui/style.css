@@ -130,7 +130,7 @@ kbd { font: inherit; font-size: var(--t-caption); color: var(--text); background
 /* ---------------------------------------------------------------- panels */
 main { --w-sched: 300px; --w-desk: 400px; flex: 1; min-height: 0; display: grid; gap: 1px; background: var(--line); }
 /* Lyrics: the schedule and the song list share one panel on the left. */
-body[data-mode=lyrics] main { grid-template-columns: minmax(216px, var(--w-sched)) minmax(300px, 1fr) minmax(292px, var(--w-desk)); grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); }
+body[data-mode=lyrics] main { grid-template-columns: minmax(216px, var(--w-sched)) minmax(300px, 1fr) minmax(292px, var(--w-desk)); grid-template-rows: minmax(90px, var(--h-sched, 40%)) minmax(140px, 1fr); }
 body[data-mode=lyrics] #schedule { grid-area: 1 / 1; }
 body[data-mode=lyrics] #library { grid-area: 2 / 1; }
 body[data-mode=lyrics] #slides { grid-area: 1 / 2 / 3 / 3; }
@@ -141,6 +141,12 @@ body[data-mode=lyrics] :is(#scripture, #workspace), body[data-mode=scripture] :i
 /* Drag handles on the edge between two panels. */
 .grip { position: absolute; top: 0; bottom: 0; width: 10px; z-index: 2; cursor: col-resize; touch-action: none; }
 .grip.right { right: 0; } .grip.left { left: 0; }
+.grip:is(.top, .bottom) { left: 0; right: 0; width: auto; height: 7px; cursor: row-resize; }
+.grip.top { bottom: auto; } .grip.bottom { top: auto; }
+.grip::after { content: ""; position: absolute; inset: 0; }
+.grip:is(:hover, .drag)::after { background: var(--accent); }
+.grip.right::after { left: auto; width: 2px; } .grip.left::after { right: auto; width: 2px; }
+.grip.top::after { bottom: auto; height: 2px; } .grip.bottom::after { top: auto; height: 2px; }
 .pane > header { display: flex; align-items: center; gap: var(--s1); min-height: 45px; padding: 7px var(--pad); flex: none; border-bottom: 1px solid var(--line); }
 .pane > header h1 { font-size: var(--t-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane > header > span:last-child { margin-left: auto; display: flex; gap: 2px; margin-right: -7px; }

@@ -88,7 +88,7 @@ pub const ADDRESSES: [(&str, &[(&str, &str)]); 5] = [
         ("/status_song", "Title or reference on air"),
         ("/status_slide", "Slide on air, for example 2/4"),
         ("/status_text", "Words on air"),
-        ("/status_next", "Words of the next slide"),
+        ("/status_next", "Words of the next slide, or NEXT: and the title of the next song"),
         ("/status_repeat", "Which time a repeated slide is sung, for example 2/3"),
         ("/status_schedule/N", "Title of song N in the schedule"),
         ("/status_note/N", "Note under song N in the schedule"),
@@ -194,9 +194,9 @@ impl App {
         let mut t: [String; LAYERS] = Default::default();
         match cue {
             None => {}
-            Some(Cue::Slide { text, next, again, .. }) => {
+            Some(Cue::Slide { text, again, .. }) => {
                 t[LYRICS] = text.clone();
-                t[NEXT] = next.clone();
+                t[NEXT] = self.up_next();
                 if let Some((n, of)) = again {
                     t[REPEAT] = if out.layers[REPEAT].total { format!("{n}/{of}") } else { n.to_string() };
                 }
@@ -223,6 +223,19 @@ impl App {
             }
         }
         t
+    }
+
+    /// The words of the next slide. On the last slide of a song, NEXT: and the title of the next song in the schedule.
+    fn up_next(&self) -> String {
+        let Some(Cue::Slide { title, next, .. }) = &self.live.program else { return String::new() };
+        if let Some(words) = next {
+            return words.clone();
+        }
+        // A song that was opened outside the schedule has no next one.
+        let Some(row) = self.row else { return String::new() };
+        // When the next song is already open, but not on air yet, it is the one at `row`.
+        let to = if *title == self.live.song.title { self.known_after(row) } else { Some(row) };
+        to.and_then(|i| self.schedule.get(i)).map(|t| format!("NEXT: {t}")).unwrap_or_default()
     }
 
     fn title_on_air(&self) -> String {
@@ -274,13 +287,17 @@ impl App {
         Ok(())
     }
 
+    /// Songs that are missing from the library are stepped over.
+    fn known_after(&self, row: usize) -> Option<usize> {
+        (row + 1..self.schedule.len()).find(|&i| self.song(&self.schedule[i]).is_some())
+    }
+
     fn step_song(&mut self, forward: bool) {
-        // Songs that are missing from the library are stepped over.
         let known = |i: &usize| self.song(&self.schedule[*i]).is_some();
         let to = match (self.row, forward) {
             (None, true) => (0..self.schedule.len()).find(known),
             (None, false) => None,
-            (Some(r), true) => (r + 1..self.schedule.len()).find(known),
+            (Some(r), true) => self.known_after(r),
             (Some(r), false) => (0..r.min(self.schedule.len())).rev().find(known),
         };
         if let Some(i) = to {
@@ -550,6 +567,11 @@ impl App {
         if title != old && self.song(&title).is_some() && !replace {
             return Err("exists".into());
         }
+        // The part of this song that is on air, if it is.
+        let on_air = match &self.live.program {
+            Some(Cue::Slide { title: t, i, .. }) if *t == old || *t == title => Some(self.song(t).and_then(|s| Some(text::slides(s).get(*i)?.tag.clone()))),
+            _ => None,
+        };
         let remove = if old != title && !old.is_empty() { vec![old.clone()] } else { vec![] };
         self.store.change_songs(&remove, &[Song { title: title.clone(), order: order.trim().to_lowercase(), blocks }])?;
         self.read_songs()?;
@@ -563,6 +585,10 @@ impl App {
             let active = self.live.active;
             self.load(&title, self.row)?;
             self.live.active = active;
+        }
+        if let (Some(tag), Some(song)) = (on_air, self.song(&title)) {
+            let slides = text::slides(song);
+            self.live.edited(&title, &slides, tag);
         }
         Ok(())
     }
@@ -714,10 +740,7 @@ impl App {
                 Some(Cue::Slide { again: Some((n, of)), .. }) => format!("{n}/{of}"),
                 _ => String::new(),
             }),
-            ("status_next", None) => return read(match &self.live.program {
-                Some(Cue::Slide { next, .. }) => next.clone(),
-                _ => String::new(),
-            }),
+            ("status_next", None) => return read(self.up_next()),
             ("status_note", Some(n)) => return read(self.notes.get(number(n)?).cloned().unwrap_or_default()),
             ("status_schedule", Some(n)) => return read(self.schedule.get(number(n)?).cloned().unwrap_or_default()),
             ("next", None) => Cmd::Next,
@@ -821,6 +844,69 @@ mod tests {
         a.http("/clear_off");
         assert_eq!(a.http("/status_clear").unwrap().0, "0");
         assert!(a.http("/favicon.ico").is_none());
+    }
+
+    #[test]
+    fn the_last_slide_announces_the_next_song() {
+        let mut t = app("upnext");
+        let a = &mut t.0;
+        for (title, words) in [("Egy", "a\n\nb"), ("Kettő", "c"), ("Három", "d"), ("Külön", "e")] {
+            save(a, title, words).unwrap();
+        }
+        let schedule = |a: &mut App, titles: &[&str], row| a.run(Cmd::SetSchedule { titles: titles.iter().map(|t| t.to_string()).collect(), notes: vec![], row }).map(drop).unwrap();
+        // What the outputs and Companion both say.
+        let next = |a: &mut App| {
+            let shown = program(a)[NEXT].as_str().unwrap().to_string();
+            assert_eq!(a.http("/status_next").unwrap().0, shown);
+            shown
+        };
+        schedule(a, &["Egy", "hiányzik", "Kettő", "Három"], None);
+        a.http("/song/1");
+        assert_eq!(next(a), "", "nothing is on air");
+        a.http("/next");
+        assert_eq!(next(a), "b");
+        a.http("/next");
+        assert_eq!(next(a), "NEXT: Kettő", "a song missing from the library is stepped over");
+        a.http("/next_song");
+        assert_eq!(next(a), "NEXT: Kettő", "open, but not on air yet");
+        a.http("/next");
+        assert_eq!(next(a), "NEXT: Három");
+        // The schedule changes while the last slide is on air.
+        schedule(a, &["Egy", "Kettő", "Egy"], Some(1));
+        assert_eq!(next(a), "NEXT: Egy");
+        // Editing or renaming the song on air does not announce the song itself.
+        a.run(Cmd::SaveSong { old: "Kettő".into(), title: "Két".into(), order: String::new(), text: "szavak".into(), replace: false }).unwrap();
+        assert_eq!((a.http("/status_song").unwrap().0.as_str(), next(a).as_str()), ("Két", "NEXT: Egy"));
+        a.http("/song/3");
+        a.http("/slide/2");
+        assert_eq!(next(a), "", "the end of the schedule");
+        a.run(Cmd::LoadSong { title: "Külön".into(), row: None }).unwrap();
+        a.http("/next");
+        assert_eq!(next(a), "", "a song outside the schedule");
+    }
+
+    #[test]
+    fn saving_the_song_on_air_shows_the_new_lines() {
+        let mut t = app("edited");
+        let a = &mut t.0;
+        let write = |a: &mut App, title: &str, order: &str, text: &str| a.run(Cmd::SaveSong { old: title.into(), title: title.into(), order: order.into(), text: text.into(), replace: true }).map(drop).unwrap();
+        let shows = |a: &mut App| (program(a)[LYRICS].as_str().unwrap().to_string(), program(a)[NEXT].as_str().unwrap().to_string());
+        write(a, "Dal", "", "Verse 1\nIsten jó\nmindig\n\nVerse 2\nvége");
+        write(a, "Más", "", "szavak");
+        a.run(Cmd::LoadSong { title: "Dal".into(), row: None }).unwrap();
+        a.http("/slide/1");
+        write(a, "Dal", "", "Verse 1\nIsten\njó\nmindig\n\nVerse 2\núj vége");
+        assert_eq!(shows(a), ("Isten\njó\nmindig".into(), "új vége".into()));
+        assert_eq!(a.http("/status_slide").unwrap().0, "1/2", "the slide is still marked as on air");
+        // Also when another song is open.
+        a.run(Cmd::LoadSong { title: "Más".into(), row: None }).unwrap();
+        write(a, "Dal", "", "Verse 1\negy\n\nVerse 2\nkét");
+        assert_eq!(shows(a), ("egy".into(), "két".into()));
+        write(a, "Más", "", "más szavak");
+        assert_eq!(shows(a).0, "egy", "another song changes nothing on air");
+        // Another part took the place of the one on air: the congregation keeps what it sings.
+        write(a, "Dal", "v2 v1", "Verse 1\nhárom\n\nVerse 2\nkét");
+        assert_eq!(shows(a).0, "egy");
     }
 
     #[test]
