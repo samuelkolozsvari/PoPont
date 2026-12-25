@@ -2,7 +2,7 @@
 
 Presentation software for church services: song lyrics and Bible verses on projectors, stage screens and chroma-key outputs. Built with Rust and Tauri, one small app for macOS and Windows.
 
-![Lyrics: schedule, library, slides, two live previews](docs/screenshots/lyrics.jpg)
+![Lyrics: schedule, library, slides, up to three live previews](docs/screenshots/lyrics.jpg)
 
 ![Scripture with three translations on one output](docs/screenshots/scripture.jpg)
 
@@ -41,7 +41,7 @@ Needs Rust 1.94 or newer. `cargo tauri` comes from `cargo install tauri-cli --ve
 
 A click shows a slide at once. **Clear** (or Esc) blanks the outputs and leaves Stage Displays alone.
 
-**Stage Displays** are extra outputs for the people on stage. Add them under Outputs; each has its own screen and layout, and its own Open and Close button under the two On air pictures. Each picture can show any output or Stage Display. They are never cleared.
+**Stage Displays** are extra outputs for the people on stage. Add them under Outputs; each has its own screen and layout. They are never cleared. The previews beside the slides, up to three, can each show any output or Stage Display; press + to add one.
 
 **Hide an output window**: `/output/N/hide`, `/output/N/show` and `/output/N/toggle` (N counts the normal outputs from 1) take the window of an output away and bring it back, for example when vMix runs on the same screen and must be on top. `/output/N/status_hidden` answers 1 or 0 for a button label. What is on air does not change.
 

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+New:
+- A cleaner look on every page, dark and light: panels from edge to edge with thin lines between them, underlined tabs, and the on-air title in the middle of the top bar.
+- Every extra preview on the desk can be removed, not only the last one. The × appears when you point at the preview.
+
+Changed:
+- What is on air has a red bar and a soft tint instead of a red outline.
+- Desk: the previews are equally large, under each other, and as big as the window allows. The name of the output is above each one, with a red dot while it is on air.
+- Desk: a new preview shows an output that is not shown yet.
+- Desk: when a text does not fit its box, "Text too long" stands next to the output's name. Point at it to see which layer.
+- Removed the "Next" text under the previews and the "Drag to move" hint in the output editor.
+
+Fixed:
+- Light mode: the frame of the selected layer can be seen on a blue output.
+
 ## 0.2.6 (December 2026)
 
 New:
